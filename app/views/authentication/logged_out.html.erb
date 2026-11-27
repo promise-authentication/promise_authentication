@@ -1,0 +1,23 @@
+<%= content_for :header do %>
+  <%= image_tag('logo.png', class: 'h-4 m-3') %>
+  <h1 class="text-secondary">
+    <%= name %>
+  </h1>
+<% end %>
+<%= content_for :body do %>
+  <div class="w-full flex items-center flex-col">
+    <h2 class="text-2xl pt-12">
+      <%= t '.header' %>
+    </h2>
+    <p class="text-secondary text-sm max-w-xs text-center mt-4">
+      <%= t '.continue_to_html', destination: tag.strong(@destination[:label], class: 'text-primary break-all') %>
+    </p>
+
+    <p class="mt-10">
+      <%= link_to t('.continue'), @destination[:url], class: 'button primary', id: 'continue_after_logout' %>
+    </p>
+    <p class="mt-6 text-sm">
+      <%= link_to t('.sign_in_again'), login_path, class: 'text-secondary underline' %>
+    </p>
+  </div>
+<% end %>

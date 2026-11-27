@@ -60,33 +60,26 @@ class AuthenticationControllerTest < ActionDispatch::IntegrationTest
     assert_nil jar.encrypted[:email]
   end
 
-  def stub_party_well_known
-    stub_request(:get, 'https://party.example/.well-known/promise.json')
-      .to_return(status: 200, body: { allowed_redirect_uris: ['party://authenticate', 'https://party.example/authenticate'] }.to_json)
+  test 'logout shows where the relying party sends the user instead of redirecting' do
+    get logout_url(client_id: 'example.com', redirect_uri: 'https://evil.example/path')
+    assert_response :success
+    assert_select 'strong', 'evil.example'
+    assert_select 'a#continue_after_logout[href=?]', 'https://evil.example/path'
+
+    get logout_url(client_id: 'example.com', redirect_uri: 'oase://')
+    assert_response :success
+    assert_select 'strong', 'oase://'
+    assert_select 'a#continue_after_logout[href=?]', 'oase://'
   end
 
-  test 'logout returns to a redirect_uri the relying party registered' do
-    stub_party_well_known
+  test 'logout without a usable redirect_uri goes to login' do
+    ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,hi', 'file:///etc/passwd', '/relative', 'https://', 'not a uri', ''].each do |uri|
+      get logout_url(redirect_uri: uri)
+      assert_redirected_to login_path(redirect_uri: uri), uri
+    end
 
-    get logout_url(client_id: 'party.example', redirect_uri: 'party://')
-    assert_redirected_to 'party://'
-
-    delete logout_url(client_id: 'party.example', redirect_uri: 'https://party.example/')
-    assert_redirected_to 'https://party.example/'
-  end
-
-  test 'logout never redirects to a place the relying party did not register' do
-    stub_party_well_known
-
-    get logout_url(client_id: 'party.example', redirect_uri: 'https://evil.example/')
-    assert_redirected_to login_path(client_id: 'party.example', redirect_uri: 'https://evil.example/')
-
-    get logout_url(redirect_uri: 'https://evil.example/')
-    assert_redirected_to login_path(redirect_uri: 'https://evil.example/')
-
-    stub_request(:get, 'https://evil.example/.well-known/promise.json').to_return(status: 404)
-    get logout_url(client_id: 'evil.example', redirect_uri: 'https://evil.example/')
-    assert_redirected_to login_path(client_id: 'evil.example', redirect_uri: 'https://evil.example/')
+    delete logout_url
+    assert_redirected_to login_path
   end
 
   test 'authentication with relying party' do

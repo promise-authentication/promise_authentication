@@ -16,9 +16,17 @@ class AuthenticationController < ApplicationController
     redirect_to login_path(login_configuration)
   end
 
+  # A relying party may send the user back after logout, but never with a
+  # silent redirect: anyone can name any destination (and any domain can be
+  # a relying party), so a redirect would make Promise's trusted address a
+  # stepping stone to a phishing page. The user sees where they are going
+  # and continues with a click.
   def logout
     do_logout!
-    redirect_to logout_destination, allow_other_host: true
+    @destination = logout_destination
+    return redirect_to login_path(login_configuration) unless @destination
+
+    render :logged_out
   end
 
   def go_to
@@ -103,12 +111,19 @@ class AuthenticationController < ApplicationController
     redirect_to confirm_path(login_configuration)
   end
 
-  # Only back to the relying party that sent the user here, and only to a
-  # place it registered; anything else would make /logout an open redirect.
+  # The redirect_uri to offer after logout, with the label to show for it:
+  # the host of a web address, or the app's scheme. Never script or
+  # local-content schemes.
   def logout_destination
-    url = params[:redirect_uri]
-    return url if url.present? && relying_party&.allowed_logout_redirect_uri?(url)
+    uri = URI.parse(params[:redirect_uri].to_s)
+    scheme = uri.scheme.to_s.downcase
 
-    login_path(login_configuration)
+    if %w[http https].include?(scheme)
+      { url: uri.to_s, label: uri.host } if uri.host.present?
+    elsif scheme.match?(/\A[a-z][a-z0-9+.-]*\z/) && !%w[javascript data vbscript file blob about].include?(scheme)
+      { url: uri.to_s, label: "#{scheme}://" }
+    end
+  rescue URI::InvalidURIError
+    nil
   end
 end
