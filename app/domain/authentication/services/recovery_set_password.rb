@@ -5,7 +5,9 @@ class Authentication::Services::RecoverySetPassword
   attr_reader :vault_key
 
   def call!
-    recovery_token = Authentication::RecoveryToken.find_by_token(token)
+    recovery_token = Authentication::RecoveryToken.find_unexpired(token)
+    raise ActiveRecord::RecordNotFound, 'recovery token is unknown or expired' unless recovery_token
+
     user_id = recovery_token.user_id
 
     recovery = Authentication::VaultKeysForRecovery.find(user_id)
@@ -28,6 +30,6 @@ class Authentication::Services::RecoverySetPassword
       personal_data: personal_data
     ).call
 
-    recovery_token.destroy
+    Authentication::RecoveryToken.use_up!(user_id)
   end
 end
