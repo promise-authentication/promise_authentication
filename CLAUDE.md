@@ -12,6 +12,18 @@
   entries: `rake trust:roll_certificates` and daily `rake statistics:sweep`
   (6-month visit-statistics retention promised by /privacy).
 
+## Key registry (off-site recovery keys)
+
+`Trust::KeyPair` talks to promise_key_registry (Heroku `key-registry-production`).
+`PROMISE_KEY_REGISTRY_API_ROOT` is the registry's base URL and
+`PROMISE_KEY_REGISTRY_API_SECRET` its secret, sent as `Authorization: Bearer`.
+The legacy form put the secret in the URL (`…/api/<secret>`), which logged it on
+every request; it still works while no `_SECRET` is set. Switch-over order:
+deploy the registry (accepts both) → set `PROMISE_KEY_REGISTRY_API_SECRET` and
+deploy this app → change `PROMISE_KEY_REGISTRY_API_ROOT` to the bare host →
+remove the registry's legacy route → rotate `API_SECRET` (registry) and
+`PROMISE_KEY_REGISTRY_API_SECRET` (here) together.
+
 ## Bounce detection for the verification mail
 
 The verify_email page tells the user when "Bekræft din e-mail" bounced (see

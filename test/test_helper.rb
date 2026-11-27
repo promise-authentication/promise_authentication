@@ -28,6 +28,8 @@ class ActiveSupport::TestCase
   setup do
     @old_domain = ENV['PROMISE_KEY_REGISTRY_API_ROOT']
     ENV['PROMISE_KEY_REGISTRY_API_ROOT'] = "https://somewhere.nice"
+    @old_registry_secret = ENV['PROMISE_KEY_REGISTRY_API_SECRET']
+    ENV['PROMISE_KEY_REGISTRY_API_SECRET'] = 'registry-secret'
     key_site = ENV['PROMISE_KEY_REGISTRY_API_ROOT']
     key = RbNaCl::PrivateKey.generate
     stub_request(:post, "#{key_site}/key_pairs.json").
@@ -37,6 +39,7 @@ class ActiveSupport::TestCase
      'Accept'=>'*/*',
      'Accept-Encoding'=>'gzip;q=1.0,deflate;q=0.6,identity;q=0.3',
      'Content-Type'=>'application/json',
+     'Authorization'=>'Bearer registry-secret',
      'User-Agent'=>'Ruby'
       }).
       to_return(status: 200, body: "{\"public_key\":\"#{Base64.strict_encode64(key.public_key)}\"}", headers: {})
@@ -47,6 +50,7 @@ class ActiveSupport::TestCase
         headers: {
           'Accept'=>'application/json',
           'Accept-Encoding'=>'gzip;q=1.0,deflate;q=0.6,identity;q=0.3',
+          'Authorization'=>'Bearer registry-secret',
           'User-Agent'=>'Ruby'
         }).
         to_return(status: 200, body: "{\"private_key\": \"#{Base64.strict_encode64(key)}\"}", headers: {})
@@ -59,5 +63,6 @@ class ActiveSupport::TestCase
 
   teardown do
     ENV['PROMISE_KEY_REGISTRY_API_ROOT'] = @old_domain
+    ENV['PROMISE_KEY_REGISTRY_API_SECRET'] = @old_registry_secret
   end
 end
