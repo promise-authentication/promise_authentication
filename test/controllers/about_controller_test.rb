@@ -15,15 +15,43 @@ class AboutControllerTest < ActionDispatch::IntegrationTest
     %w[Promise OpenID Google Auth0].each { |provider| assert_includes response.body, provider }
   end
 
-  test 'the data page shows what is stored for a test user, also on repeat visits' do
-    stub_request(:get, %r{\Ahttps://(oase\.app|example\.com)/\.well-known/promise\.json\z}).to_return(status: 404)
+  def with_demo_password(password = 'demo-secret', &block)
+    old = ENV['PROMISE_PASSWORD_FOR_TEST_USER']
+    ENV['PROMISE_PASSWORD_FOR_TEST_USER'] = password
+    yield
+  ensure
+    ENV['PROMISE_PASSWORD_FOR_TEST_USER'] = old
+  end
 
-    get '/about/data'
-    assert_response :success
+  test 'the data page shows what is stored for the demo account and writes nothing' do
+    with_demo_password do
+      AboutDemo.create!
+      counts = -> { [RailsEventStoreActiveRecord::Event.count, Statistics::SignInEvent.count, Ahoy::Event.count] }
+      before = counts.call
 
-    # The test user now exists, so the page signs it in instead of registering.
-    get '/about/data'
-    assert_response :success
-    assert_includes response.body, 'test@example.com'
+      get '/about/data'
+      get '/about/data'
+
+      assert_response :success
+      assert_includes response.body, AboutDemo::EMAIL
+      assert_equal before, counts.call
+    end
+  end
+
+  test 'the data page says so when the demo account is missing or its password is wrong' do
+    with_demo_password do
+      get '/about/data'
+      assert_response :service_unavailable
+
+      AboutDemo.create!
+      with_demo_password('wrong') { get '/about/data' }
+      assert_response :service_unavailable
+    end
+  end
+
+  test 'there is no default password for the demo account' do
+    with_demo_password(nil) do
+      assert_raises(KeyError) { AboutDemo.password }
+    end
   end
 end

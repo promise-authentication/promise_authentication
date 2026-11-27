@@ -32,6 +32,15 @@ class TasksTest < ActiveSupport::TestCase
     assert swept
   end
 
+  test 'about:demo_user creates the demo account once' do
+    AboutDemo.stub :create!, true do
+      assert_output("demo account created\n") { run_task('about:demo_user') }
+    end
+    AboutDemo.stub :create!, false do
+      assert_output("demo account already exists\n") { run_task('about:demo_user') }
+    end
+  end
+
   test 'trust:roll_certificates rotates the certificates' do
     rotated = false
     Trust::Certificate.stub :rotate!, -> { rotated = true } do
