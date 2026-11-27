@@ -7,7 +7,7 @@ class AuthenticationController < ApplicationController
   def confirm
     return unless relying_party.blank?
 
-    redirect_to params[:redirect_to] || dashboard_path
+    redirect_to url_from(params[:redirect_to]) || dashboard_path
   end
 
   def relogin
@@ -18,7 +18,7 @@ class AuthenticationController < ApplicationController
 
   def logout
     do_logout!
-    redirect_to params[:redirect_uri] || login_path(login_configuration)
+    redirect_to logout_destination, allow_other_host: true
   end
 
   def go_to
@@ -46,7 +46,7 @@ class AuthenticationController < ApplicationController
       redirect_to relying_party.redirect_uri(
         id_token: id_token,
         login_configuration: login_configuration
-      )
+      ), allow_other_host: true
 
       # An app handoff via custom scheme may go nowhere (no app on this
       # device — desktop browsers refuse the redirect outright), and the
@@ -101,5 +101,14 @@ class AuthenticationController < ApplicationController
     flash[:error] = t('authentication.confirm.relying_party_unreachable',
                       relying_party_name: relying_party.name)
     redirect_to confirm_path(login_configuration)
+  end
+
+  # Only back to the relying party that sent the user here, and only to a
+  # place it registered; anything else would make /logout an open redirect.
+  def logout_destination
+    url = params[:redirect_uri]
+    return url if url.present? && relying_party&.allowed_logout_redirect_uri?(url)
+
+    login_path(login_configuration)
   end
 end

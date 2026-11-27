@@ -247,4 +247,35 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
     assert_equal 'Hello&nbspWorld', @relying_party.name_html
     assert @relying_party.name_html.html_safe?
   end
+
+  test 'logout may only return to origins the party registered itself' do
+    party = Authentication::RelyingParty.new(
+      id: 'party.example',
+      allowed_redirect_uris: ['party://authenticate', 'https://app.party.example/authenticate',
+                              'http://localhost:3000/authenticate', 'not a uri'],
+      allowed_redirect_domain_names: ['other.party.example']
+    )
+
+    assert party.allowed_logout_redirect_uri?('party://')
+    assert party.allowed_logout_redirect_uri?('https://app.party.example')
+    assert party.allowed_logout_redirect_uri?('https://app.party.example/signed-out?x=1')
+    assert party.allowed_logout_redirect_uri?('http://localhost:3000/')
+    assert party.allowed_logout_redirect_uri?('https://other.party.example/')
+
+    assert_not party.allowed_logout_redirect_uri?('https://party.example/'), 'its bare domain is not registered'
+    assert_not party.allowed_logout_redirect_uri?('http://app.party.example/'), 'scheme must match'
+    assert_not party.allowed_logout_redirect_uri?('https://app.party.example:8443/'), 'port must match'
+    assert_not party.allowed_logout_redirect_uri?('https://evil.example/')
+    assert_not party.allowed_logout_redirect_uri?('evil://')
+    assert_not party.allowed_logout_redirect_uri?('//evil.example')
+    assert_not party.allowed_logout_redirect_uri?('/login')
+    assert_not party.allowed_logout_redirect_uri?('https://bad uri')
+  end
+
+  test 'a party without a well-known allows no logout redirect' do
+    party = Authentication::RelyingParty.new(id: 'party.example')
+
+    assert_not party.allowed_logout_redirect_uri?('https://party.example/')
+  end
 end
+

@@ -60,6 +60,35 @@ class AuthenticationControllerTest < ActionDispatch::IntegrationTest
     assert_nil jar.encrypted[:email]
   end
 
+  def stub_party_well_known
+    stub_request(:get, 'https://party.example/.well-known/promise.json')
+      .to_return(status: 200, body: { allowed_redirect_uris: ['party://authenticate', 'https://party.example/authenticate'] }.to_json)
+  end
+
+  test 'logout returns to a redirect_uri the relying party registered' do
+    stub_party_well_known
+
+    get logout_url(client_id: 'party.example', redirect_uri: 'party://')
+    assert_redirected_to 'party://'
+
+    delete logout_url(client_id: 'party.example', redirect_uri: 'https://party.example/')
+    assert_redirected_to 'https://party.example/'
+  end
+
+  test 'logout never redirects to a place the relying party did not register' do
+    stub_party_well_known
+
+    get logout_url(client_id: 'party.example', redirect_uri: 'https://evil.example/')
+    assert_redirected_to login_path(client_id: 'party.example', redirect_uri: 'https://evil.example/')
+
+    get logout_url(redirect_uri: 'https://evil.example/')
+    assert_redirected_to login_path(redirect_uri: 'https://evil.example/')
+
+    stub_request(:get, 'https://evil.example/.well-known/promise.json').to_return(status: 404)
+    get logout_url(client_id: 'evil.example', redirect_uri: 'https://evil.example/')
+    assert_redirected_to login_path(client_id: 'evil.example', redirect_uri: 'https://evil.example/')
+  end
+
   test 'authentication with relying party' do
     Trust::Certificate.generate_key_pair!
 
@@ -375,6 +404,12 @@ class AuthenticationControllerTest < ActionDispatch::IntegrationTest
 
     get confirm_path(redirect_to: '/password/edit')
     assert_redirected_to '/password/edit'
+
+    get confirm_path(redirect_to: 'https://evil.example/')
+    assert_redirected_to dashboard_path
+
+    get confirm_path(redirect_to: '//evil.example/')
+    assert_redirected_to dashboard_path
   end
 
   test 'relogin signs out and returns to login with the same configuration' do

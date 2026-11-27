@@ -189,6 +189,34 @@ class Authentication::RelyingParty
     allowed_schemes.include?(uri.scheme)
   end
 
+  def custom_scheme?(uri)
+    uri.scheme.present? && !%w[http https].include?(uri.scheme)
+  end
+
+  def registered_uris
+    (@allowed_redirect_uris || []).filter_map do |url|
+      URI.parse(url)
+    rescue URI::InvalidURIError
+      nil
+    end
+  end
+
+  def registered_custom_schemes
+    registered_uris.select { |uri| custom_scheme?(uri) }.map(&:scheme)
+  end
+
+  def registered_origins
+    registered_uris.reject { |uri| custom_scheme?(uri) }.map { |uri| origin(uri) } +
+      (@allowed_redirect_domain_names || []).map { |host| "https://#{host}" }
+  end
+
+  def origin(uri)
+    return if uri.host.blank?
+
+    default_port = uri.port == uri.default_port
+    "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless default_port}"
+  end
+
   def name_html
     name.gsub(' ', '&nbsp').html_safe
   end
@@ -199,6 +227,20 @@ class Authentication::RelyingParty
 
   def allowed_uri?(uri)
     @allowed_redirect_uris&.include?(uri.to_s.split('?').first)
+  end
+
+  # Where /logout may send the user back to. Stricter than the sign-in
+  # redirect: only origins the party lists itself in its well-known — its
+  # bare domain is not enough, because anyone can name any domain as
+  # client_id, and a logout redirect has no page in between that shows
+  # where the user is going. Custom-scheme (app) URIs match on the scheme.
+  def allowed_logout_redirect_uri?(url)
+    uri = URI.parse(url)
+    return registered_custom_schemes.include?(uri.scheme) if custom_scheme?(uri)
+
+    registered_origins.include?(origin(uri))
+  rescue URI::InvalidURIError
+    false
   end
 
   def redirect_uri(id_token:, login_configuration:)
