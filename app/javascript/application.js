@@ -1,6 +1,48 @@
 // Entry point for the build script in your package.json
 require("@rails/ujs").start()
 require("turbolinks").start()
+
+// The Content-Security-Policy forbids inline event handlers (onclick=…), so
+// the few buttons that need one say what they do in a data attribute.
+document.addEventListener("click", (event) => {
+  const toggle = event.target.closest("[data-toggle-hidden]")
+  if (toggle) document.querySelector(toggle.dataset.toggleHidden)?.classList.toggle("hidden")
+
+  if (event.target.closest("[data-reload]")) location.reload()
+
+  const description = event.target.closest("[data-toggle-description]")
+  if (description) {
+    event.preventDefault()
+    window.toggleDescription?.()
+  }
+
+  if (event.target.closest("[data-history-back]")) {
+    event.preventDefault()
+    history.back()
+  }
+
+  const copy = event.target.closest("[data-copy]")
+  if (copy) {
+    event.preventDefault()
+    window.copy(copy.dataset.copy)
+  }
+
+  const replay = event.target.closest("[data-replay-mockup]")
+  if (replay) {
+    const details = replay.closest("details")
+    window.positionMockupCursor(details)
+    window.restartMockupAnimations(details)
+  }
+})
+
+// "toggle" doesn't bubble, so listen while it is captured.
+document.addEventListener("toggle", (event) => {
+  const details = event.target
+  if (details.matches?.("[data-replay-mockup-on-open]") && details.open) {
+    window.positionMockupCursor(details)
+    window.restartMockupAnimations(details)
+  }
+}, true)
 // require("@rails/activestorage").start()
 // require("channels")
 
@@ -128,3 +170,10 @@ document.addEventListener('turbolinks:load', () => {
     });
   });
 });
+
+// A button that only makes sense once its input has something in it.
+document.addEventListener("input", (event) => {
+  const selector = event.target.dataset?.enables
+  if (selector) document.querySelector(selector).disabled = event.target.value.trim() === ""
+})
+
