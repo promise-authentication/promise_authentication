@@ -9,7 +9,7 @@
         <h2 class="check-title text-lg text-primary font-bold leading-none">
           <%= t('.title', email: registration_configuration[:email]) %>
         </h2>
-        <a href="javascript:void(toggleDescription());" class="flex flex-row items-center space-x-1">
+        <a href="#" data-toggle-description class="flex flex-row items-center space-x-1">
           <%= image_tag('logo.png', class: 'h-4') %>
           <span class=" bg-clip-text text-transparent bg-gradient-to-t from-blue-900 to-blue-500 tracking-tight text-base font-bold">
             Promise
@@ -68,7 +68,7 @@
           }
         }
       </style>
-      <script>
+      <script nonce="<%= content_security_policy_nonce %>">
         // Turnstile decides how this page plays out. During the greeting
         // we hold both outcomes: auto-pass submits as soon as the greeting
         // has had its moment; a challenge reveals the check screen. The
@@ -186,7 +186,7 @@
             </div>
             <div id="turnstile_error" class="<%= 'hidden' unless @turnstile_rejected %> w-full bg-red-500 text-white text-sm p-3 rounded mb-4 flex flex-col items-start space-y-2">
               <span id="turnstile_error_text"><%= t('.turnstile_rejected') if @turnstile_rejected %></span>
-              <button type="button" onclick="location.reload()" class="underline font-bold">
+              <button type="button" data-reload class="underline font-bold">
                 <%= t('.try_again') %>
               </button>
             </div>

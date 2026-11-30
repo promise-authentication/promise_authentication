@@ -36,7 +36,7 @@
 
     <%= content_for?(:head) ? yield(:head) : nil %>
 
-    <script>
+    <script nonce="<%= content_security_policy_nonce %>">
       window.LocalTime.config.locale = '<%= I18n.locale %>';
     </script>
   </head>

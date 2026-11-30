@@ -131,6 +131,11 @@ en:
       cancel: Back
       no_sharing_html: <strong>No personal information will be shared with %{relying_party_name}</strong>. Not even your e-mail. All they will get is a unique string identifying you.
   authentication:
+    logged_out:
+      header: You are signed out
+      continue_to_html: You are on your way to %{destination}. Only continue if that is where you meant to go.
+      continue: Continue
+      sign_in_again: Sign in again
     verify_password:
       login: Sign in
       login_at_html: Sign in to <span class="whitespace-nowrap">%{name}</span>

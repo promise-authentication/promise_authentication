@@ -22,7 +22,7 @@ class RecoveriesController < ApplicationController
   private
 
   def ensure_recoverable
-    recovery = Authentication::RecoveryToken.find_by_token(params[:token_id])
+    recovery = Authentication::RecoveryToken.find_unexpired(params[:token_id])
     unless recovery.present?
       redirect_to root_path
     end

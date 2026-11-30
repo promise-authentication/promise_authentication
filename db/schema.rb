@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_10_22_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_30_120000) do
   create_table "ahoy_events", force: :cascade do |t|
     t.integer "visit_id"
     t.integer "user_id"
@@ -107,6 +107,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_10_22_120000) do
     t.text "recoverable_vault_key_cipher_base64"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "csp_violations", force: :cascade do |t|
+    t.date "day", null: false
+    t.string "directive", null: false
+    t.string "blocked", null: false
+    t.string "document_path", null: false
+    t.string "source", default: "", null: false
+    t.integer "count", default: 0, null: false
+    t.index ["day", "directive", "blocked", "document_path", "source"], name: "index_csp_violations_uniqueness", unique: true
   end
 
   create_table "email_verification_codes", id: :string, force: :cascade do |t|

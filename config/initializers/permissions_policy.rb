@@ -1,11 +1,6 @@
-# Define an application-wide HTTP permissions policy. For further
-# information see https://developers.google.com/web/updates/2018/06/feature-policy
-#
-# Rails.application.config.permissions_policy do |f|
-#   f.camera      :none
-#   f.gyroscope   :none
-#   f.microphone  :none
-#   f.usb         :none
-#   f.fullscreen  :self
-#   f.payment     :self, "https://secure.example.com"
-# end
+# Browser features no page here uses. Set as a plain header: Rails' own
+# permissions_policy DSL still sends the retired Feature-Policy header,
+# which current browsers ignore.
+Rails.application.config.action_dispatch.default_headers['Permissions-Policy'] =
+  %w[camera microphone geolocation usb payment gyroscope magnetometer accelerometer]
+  .map { |feature| "#{feature}=()" }.join(', ')

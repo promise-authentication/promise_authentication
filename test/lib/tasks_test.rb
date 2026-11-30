@@ -20,6 +20,15 @@ class TasksTest < ActiveSupport::TestCase
     end
   end
 
+  test 'about:demo_user creates the demo account once' do
+    AboutDemo.stub :create!, true do
+      assert_output("demo account created\n") { run_task('about:demo_user') }
+    end
+    AboutDemo.stub :create!, false do
+      assert_output("demo account already exists\n") { run_task('about:demo_user') }
+    end
+  end
+
   test 'bounces:poll says when the mailbox is not configured' do
     assert_output("bounce mailbox not configured\n") { run_task('bounces:poll') }
   end
@@ -32,11 +41,25 @@ class TasksTest < ActiveSupport::TestCase
     assert swept
   end
 
+  test 'recovery_tokens:sweep deletes expired recovery tokens' do
+    Authentication::RecoveryToken.stub :sweep_expired!, 3 do
+      assert_output("3 expired recovery tokens deleted\n") { run_task('recovery_tokens:sweep') }
+    end
+  end
+
   test 'trust:roll_certificates rotates the certificates' do
     rotated = false
     Trust::Certificate.stub :rotate!, -> { rotated = true } do
       run_task('trust:roll_certificates')
     end
     assert rotated
+  end
+
+  test 'csp:report summarises the reported violations' do
+    assert_output("no CSP violations reported in the last 7 days\n") { run_task('csp:report') }
+
+    CspViolation.create!(day: Date.current, directive: 'script-src-elem', blocked: 'inline', document_path: '/login', source: '', count: 3)
+    CspViolation.create!(day: Date.current, directive: 'img-src', blocked: 'https://x.example', document_path: '/me', source: '/assets/a.js', count: 1)
+    assert_output("     3  script-src-elem  inline  on /login\n     1  img-src  https://x.example  on /me  from /assets/a.js\n") { run_task('csp:report') }
   end
 end

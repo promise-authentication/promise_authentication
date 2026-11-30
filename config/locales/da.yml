@@ -131,6 +131,11 @@ da:
       cancel: Tilbage
       no_sharing_html: <strong>Ingen personlig data vil blive delt med %{relying_party_name}</strong>. Heller ikke din e-mail. De vil udelukkende få et unikt ID som identificerer dig.
   authentication:
+    logged_out:
+      header: Du er logget ud
+      continue_to_html: Du er på vej til %{destination}. Fortsæt kun, hvis det er dér, du ville hen.
+      continue: Fortsæt
+      sign_in_again: Log ind igen
     verify_password:
       login: Log ind
       login_at_html: Log ind på <span class="whitespace-nowrap">%{name}</span>
