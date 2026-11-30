@@ -211,6 +211,11 @@ en:
       header: ✅
       description: You will recieve an e-mail with instructions for resetting your password.
       back: Back
+  rate_limits:
+    show:
+      header: Slow down a little
+      description: We have received a lot of attempts in a short time, so we are pausing for a moment to keep your account safe. Wait a few minutes and try again.
+      back: Back
   recoveries:
     index:
       header: Reset password

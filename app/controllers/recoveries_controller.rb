@@ -1,5 +1,7 @@
 class RecoveriesController < ApplicationController
   layout 'authentication'
+  # Setting the new password costs Argon2 and re-encrypts the vault key.
+  limit_requests 'ip', to: 10, within: 15.minutes, only: :create
   before_action :ensure_recoverable
 
   def index

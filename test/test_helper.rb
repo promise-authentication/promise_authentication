@@ -26,6 +26,11 @@ class ActiveSupport::TestCase
 
   # Add more helper methods to be used by all tests here...
   setup do
+    # The test env's cache is a null store, which never limits. A fresh
+    # MemoryStore per test runs every test against live rate limits, so
+    # normal flows prove they stay under them.
+    RateLimitConcern.store = ActiveSupport::Cache::MemoryStore.new
+
     @old_domain = ENV['PROMISE_KEY_REGISTRY_API_ROOT']
     ENV['PROMISE_KEY_REGISTRY_API_ROOT'] = "https://somewhere.nice"
     @old_registry_secret = ENV['PROMISE_KEY_REGISTRY_API_SECRET']
@@ -68,6 +73,7 @@ class ActiveSupport::TestCase
   end
 
   teardown do
+    RateLimitConcern.store = nil
     ENV['PROMISE_KEY_REGISTRY_API_ROOT'] = @old_domain
     ENV['PROMISE_KEY_REGISTRY_API_SECRET'] = @old_registry_secret
   end

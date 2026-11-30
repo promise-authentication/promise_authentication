@@ -3,6 +3,14 @@ class PasswordsController < ApplicationController
 
   layout 'authentication'
 
+  # recover sends a mail (and is behind Turnstile); per address so nobody
+  # can bury someone's inbox in recovery mails. create checks the current
+  # password with Argon2.
+  limit_requests 'recover_ip', to: 10, within: 15.minutes, only: :recover
+  limit_requests 'recover_email', to: 5, within: 1.hour, only: :recover,
+                                  by: -> { rate_limit_email_key(params[:email]) }
+  limit_requests 'change', to: 10, within: 15.minutes, only: :create
+
   def create
     change_request = ::Authentication::Services::ChangePassword.new params.permit(:current_password, :new_password)
     change_request.user_id = current_user.id

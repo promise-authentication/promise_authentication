@@ -3,6 +3,30 @@ class RegistrationsController < ApplicationController
 
   helper_method :mockup_mail
 
+  # create tells known from unknown addresses, so it also slows address
+  # enumeration. verify_human sends the verification mail (behind
+  # Turnstile): per address, so nobody can bury an inbox in mails.
+  limit_requests 'start', to: 30, within: 5.minutes, only: :create
+  limit_requests 'mail_ip', to: 10, within: 15.minutes, only: :verify_human, if: :post_request?
+  limit_requests 'mail_email', to: 5, within: 1.hour, only: :verify_human, if: :post_request?,
+                               by: -> { rate_limit_email_key(params[:email]) }
+
+  # Both steps check the four-character code (30^4 = 810,000 values),
+  # and a wrong code no longer gets replaced after MAX_RESENDS, so
+  # without a limit the code could be brute forced. One bucket per
+  # address across both actions, plus a daily cap: at most 50 guesses
+  # a day for any one address, wherever they come from.
+  limit_requests 'code_ip', to: 30, within: 15.minutes, only: %i[verify_email create_password], if: :post_request?
+  limit_requests 'code_email', to: 15, within: 15.minutes, only: %i[verify_email create_password],
+                               if: :post_request?, by: -> { rate_limit_email_key(params[:email]) }
+  limit_requests 'code_email_daily', to: 50, within: 1.day, only: %i[verify_email create_password],
+                                     if: :post_request?, by: -> { rate_limit_email_key(params[:email]) }
+
+  # The verify_email page polls status every 5 s; magic links carry a
+  # random token, so this only guards against floods.
+  limit_requests 'status', to: 60, within: 1.minute, only: :status, page: false
+  limit_requests 'magic', to: 30, within: 5.minutes, only: :magic
+
   def new
     do_logout! if logged_in? && (login_configuration[:prompt] == 'login')
 
