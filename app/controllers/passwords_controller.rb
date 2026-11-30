@@ -10,7 +10,7 @@ class PasswordsController < ApplicationController
     if change_request.valid?
       change_request.call
 
-      cookies.encrypted.permanent[:vault_key_base64] = change_request.vault_key_base64
+      remember!(:vault_key_base64, change_request.vault_key_base64)
 
       redirect_to login_path
     else
