@@ -60,6 +60,28 @@ class AuthenticationControllerTest < ActionDispatch::IntegrationTest
     assert_nil jar.encrypted[:email]
   end
 
+  test 'logout shows where the relying party sends the user instead of redirecting' do
+    get logout_url(client_id: 'example.com', redirect_uri: 'https://evil.example/path')
+    assert_response :success
+    assert_select 'strong', 'evil.example'
+    assert_select 'a#continue_after_logout[href=?]', 'https://evil.example/path'
+
+    get logout_url(client_id: 'example.com', redirect_uri: 'oase://')
+    assert_response :success
+    assert_select 'strong', 'oase://'
+    assert_select 'a#continue_after_logout[href=?]', 'oase://'
+  end
+
+  test 'logout without a usable redirect_uri goes to login' do
+    ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,hi', 'file:///etc/passwd', '/relative', 'https://', 'not a uri', ''].each do |uri|
+      get logout_url(redirect_uri: uri)
+      assert_redirected_to login_path(redirect_uri: uri), uri
+    end
+
+    delete logout_url
+    assert_redirected_to login_path
+  end
+
   test 'authentication with relying party' do
     Trust::Certificate.generate_key_pair!
 
@@ -375,6 +397,12 @@ class AuthenticationControllerTest < ActionDispatch::IntegrationTest
 
     get confirm_path(redirect_to: '/password/edit')
     assert_redirected_to '/password/edit'
+
+    get confirm_path(redirect_to: 'https://evil.example/')
+    assert_redirected_to dashboard_path
+
+    get confirm_path(redirect_to: '//evil.example/')
+    assert_redirected_to dashboard_path
   end
 
   test 'relogin signs out and returns to login with the same configuration' do

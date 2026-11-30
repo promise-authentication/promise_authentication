@@ -7,7 +7,7 @@ class AuthenticationController < ApplicationController
   def confirm
     return unless relying_party.blank?
 
-    redirect_to params[:redirect_to] || dashboard_path
+    redirect_to url_from(params[:redirect_to]) || dashboard_path
   end
 
   def relogin
@@ -16,9 +16,17 @@ class AuthenticationController < ApplicationController
     redirect_to login_path(login_configuration)
   end
 
+  # A relying party may send the user back after logout, but never with a
+  # silent redirect: anyone can name any destination (and any domain can be
+  # a relying party), so a redirect would make Promise's trusted address a
+  # stepping stone to a phishing page. The user sees where they are going
+  # and continues with a click.
   def logout
     do_logout!
-    redirect_to params[:redirect_uri] || login_path(login_configuration)
+    @destination = logout_destination
+    return redirect_to login_path(login_configuration) unless @destination
+
+    render :logged_out
   end
 
   def go_to
@@ -46,7 +54,7 @@ class AuthenticationController < ApplicationController
       redirect_to relying_party.redirect_uri(
         id_token: id_token,
         login_configuration: login_configuration
-      )
+      ), allow_other_host: true
 
       # An app handoff via custom scheme may go nowhere (no app on this
       # device — desktop browsers refuse the redirect outright), and the
@@ -101,5 +109,21 @@ class AuthenticationController < ApplicationController
     flash[:error] = t('authentication.confirm.relying_party_unreachable',
                       relying_party_name: relying_party.name)
     redirect_to confirm_path(login_configuration)
+  end
+
+  # The redirect_uri to offer after logout, with the label to show for it:
+  # the host of a web address, or the app's scheme. Never script or
+  # local-content schemes.
+  def logout_destination
+    uri = URI.parse(params[:redirect_uri].to_s)
+    scheme = uri.scheme.to_s.downcase
+
+    if %w[http https].include?(scheme)
+      { url: uri.to_s, label: uri.host } if uri.host.present?
+    elsif scheme.match?(/\A[a-z][a-z0-9+.-]*\z/) && !%w[javascript data vbscript file blob about].include?(scheme)
+      { url: uri.to_s, label: "#{scheme}://" }
+    end
+  rescue URI::InvalidURIError
+    nil
   end
 end
