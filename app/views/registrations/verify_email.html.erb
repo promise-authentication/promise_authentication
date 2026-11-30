@@ -5,7 +5,7 @@
         <h2 class="text-lg text-primary font-bold leading-none">
           <%= t('.title') %>
         </h2>
-        <a href="javascript:void(toggleDescription());" class="flex flex-row items-center space-x-1">
+        <a href="#" data-toggle-description class="flex flex-row items-center space-x-1">
           <%= image_tag('logo.png', class: 'h-4') %>
           <span class=" bg-clip-text text-transparent bg-gradient-to-t from-blue-900 to-blue-500 tracking-tight text-base font-bold">
             Promise
@@ -142,7 +142,7 @@
             }
           }
         </style>
-        <script>
+        <script nonce="<%= content_security_policy_nonce %>">
           // The cursor keyframes read --row/--btn/--code CSS variables so
           // the stops track the real elements at any width. Measured from
           // layout offsets (transform-free), remeasured on open and resize.
@@ -182,7 +182,7 @@
 
         </script>
         <% unless @code.bounced? %>
-        <script>
+        <script nonce="<%= content_security_policy_nonce %>">
           // A tab parked here goes stale when the flow completes elsewhere
           // (e.g. the mail link opened in another browser) or the code
           // expires, and it learns here that the mail bounced. Poll for that
@@ -264,7 +264,7 @@
                 <%= t '.code' %>
               </span>
               <% code_value = flash[:resent_code] ? nil : registration_configuration[:email_verification_code] %>
-              <%= text_field_tag :email_verification_code, code_value, autocomplete: "off", placeholder: @code.code.first + '•' * (@code.code.length - 1), maxlength: @code.code.length, pattern: "[#{@code.code.first.downcase}#{@code.code.first.upcase}].{#{@code.code.length-1}}", title: t(".help", code_start: @code.code.first, code_length: @code.code.length), data: {"1p-ignore": true, bwignore: true, lpignore: true, "form-type": "other"}, oninput: "document.getElementById('go_on_button').disabled = this.value.trim() === '';", class: 'mt-3 w-full rounded-lg border border-gray-300 bg-gray-100 py-2 px-4 font-mono text-2xl text-center tracking-widest focus:bg-white', autofocus: show_code_entry, required: true, tabindex: 1 %>
+              <%= text_field_tag :email_verification_code, code_value, autocomplete: "off", placeholder: @code.code.first + '•' * (@code.code.length - 1), maxlength: @code.code.length, pattern: "[#{@code.code.first.downcase}#{@code.code.first.upcase}].{#{@code.code.length-1}}", title: t(".help", code_start: @code.code.first, code_length: @code.code.length), data: {"1p-ignore": true, bwignore: true, lpignore: true, "form-type": "other", "enables": "#go_on_button"}, class: 'mt-3 w-full rounded-lg border border-gray-300 bg-gray-100 py-2 px-4 font-mono text-2xl text-center tracking-widest focus:bg-white', autofocus: show_code_entry, required: true, tabindex: 1 %>
               <p class="text-secondary text-xs mt-1 text-center">
                 <%= t '.code_starts_with', code_start: @code.code.first %>
                 <%= t '.caps_or_not' %>
@@ -308,7 +308,7 @@
             <%= t '.check_spam' %>
           </p>
           <div class="mt-3 w-full rounded-xl border border-gray-200 divide-y divide-gray-200 text-sm">
-            <details name="verify-method" class="method p-3" ontoggle="if (this.open) { positionMockupCursor(this); restartMockupAnimations(this); }">
+            <details name="verify-method" class="method p-3" data-replay-mockup-on-open>
               <summary class="cursor-pointer text-blue-900 hover:text-blue-950 list-none flex items-center gap-2 [&::-webkit-details-marker]:hidden">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 shrink-0">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15.042 21.672 13.684 16.6m0 0-2.51 2.225.569-9.47 5.227 7.917-3.286-.672Zm-7.518-.267A8.25 8.25 0 1 1 20.25 10.5M8.288 14.212A5.25 5.25 0 1 1 17.25 10.5" />
@@ -322,7 +322,7 @@
                 <%= render 'mail_mockup_stage', variant: 'link' %>
               </div>
             </details>
-            <details name="verify-method" class="method p-3" ontoggle="if (this.open) { positionMockupCursor(this); restartMockupAnimations(this); }">
+            <details name="verify-method" class="method p-3" data-replay-mockup-on-open>
               <summary class="cursor-pointer text-blue-900 hover:text-blue-950 list-none flex items-center gap-2 [&::-webkit-details-marker]:hidden">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 shrink-0">
                   <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />

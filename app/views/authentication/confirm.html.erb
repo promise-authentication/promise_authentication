@@ -43,7 +43,7 @@
       }
     }
   </style>
-  <script>
+  <script nonce="<%= content_security_policy_nonce %>">
     // Focus arrives only once the content has slid in — autofocusing the
     // still-offscreen button would scroll the show away on browsers that
     // fall back to overflow: hidden.
@@ -107,7 +107,7 @@
               <%= t '.app_did_not_open_help_html', relying_party_name: relying_party.name %>
             </p>
           </div>
-          <script>
+          <script nonce="<%= content_security_policy_nonce %>">
             (function () {
               var form = document.getElementById('go-to-app');
               var fallback = document.getElementById('app-handoff-fallback');

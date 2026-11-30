@@ -54,4 +54,12 @@ class TasksTest < ActiveSupport::TestCase
     end
     assert rotated
   end
+
+  test 'csp:report summarises the reported violations' do
+    assert_output("no CSP violations reported in the last 7 days\n") { run_task('csp:report') }
+
+    CspViolation.create!(day: Date.current, directive: 'script-src-elem', blocked: 'inline', document_path: '/login', source: '', count: 3)
+    CspViolation.create!(day: Date.current, directive: 'img-src', blocked: 'https://x.example', document_path: '/me', source: '/assets/a.js', count: 1)
+    assert_output("     3  script-src-elem  inline  on /login\n     1  img-src  https://x.example  on /me  from /assets/a.js\n") { run_task('csp:report') }
+  end
 end

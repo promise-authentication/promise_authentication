@@ -5,7 +5,7 @@
         <h2 class="text-lg text-primary font-bold leading-none">
           <%= relying_party&.name ? t('.login_at_html', name: relying_party.name) : t('.login') %>
         </h2>
-        <a href="javascript:void(toggleDescription());" class="flex flex-row items-center space-x-1">
+        <a href="#" data-toggle-description class="flex flex-row items-center space-x-1">
           <%= image_tag('logo.png', class: 'h-4') %>
           <span class=" bg-clip-text text-transparent bg-gradient-to-t from-blue-900 to-blue-500 tracking-tight text-base font-bold">
             Promise

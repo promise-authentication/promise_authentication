@@ -5,7 +5,7 @@
   </h1>
 <% end %>
 <%= content_for :body do %>
-  <script>
+  <script nonce="<%= content_security_policy_nonce %>">
     function copy(text) {
       navigator.clipboard.writeText(text).then(function() {
         alert("<%= t '.id_copied_to_clipboard'  %>");
@@ -34,7 +34,7 @@
                 <%= rp.name %> &rarr;
               </span>
             <% end %>
-            <a href='javascript:copy("<%= "https://promiseauthentication.org|#{ my_id.keys.first }" %>");' class="w-full cursor-pointer flex flex-row items-center justify-between p-2">
+            <a href="#" data-copy="<%= "https://promiseauthentication.org|#{ my_id.keys.first }" %>" class="w-full cursor-pointer flex flex-row items-center justify-between p-2">
               <p class="text-xs text-gray-500 whitespace-nowrap">
                 <%= t '.your_unique_id' %>:
               </p>

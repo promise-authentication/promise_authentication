@@ -77,6 +77,8 @@ Rails.application.routes.draw do
   get 'me', to: 'humans#show', as: 'dashboard'
   get 'uniq', to: 'humans#uniq', as: 'uniq'
 
+  post 'csp-reports', to: 'csp_reports#create', as: 'csp_reports'
+
   scope path: '.well-known' do
     get 'jwks', to: 'well_knowns#jwks'
     # Password managers probe this to ask whether we support passkeys. We
