@@ -87,6 +87,10 @@ run the base and the branch side by side and compare screenshots pixel by pixel.
    `SEED_AT=$SEED_AT PROMISE_KEY_REGISTRY_API_ROOT=http://localhost:3004 PROMISE_KEY_REGISTRY_API_SECRET=secret bin/rails runner script/visual/seed.rb`.
 3. Start each with `PROMISE_KEY_REGISTRY_API_ROOT=http://localhost:3004 PROMISE_KEY_REGISTRY_API_SECRET=secret bin/rails server -p 4001`
    (resp. 4002). kms from `../promise_key_registry` is reachable on localhost:3004.
+   If seeding fails with `ActiveResource::ResourceNotFound` (404 on
+   `POST /key_pairs.json`), the kms checkout predates the header secret: pull
+   `../promise_key_registry` (main) and restart its container. The old
+   `…/api/secret` path form no longer exists in the registry.
 4. `node script/visual/shoot.mjs http://localhost:4001 /tmp/before` (and 4002 →
    after). Headless Chrome over CDP with Node's built-in WebSocket, no npm deps.
    Desktop + mobile, public and signed-in pages, animations finished.
