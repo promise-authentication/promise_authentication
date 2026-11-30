@@ -100,6 +100,19 @@ Known noise: `/about/open` prints the port (`localhost:4001` vs `4002`), and
 `verify_human` differs run to run even against the same server (Turnstile loads
 async). Shoot the same server twice to tell noise from change.
 
+## Rate limits
+
+- Declared per controller with `limit_requests` (`app/controllers/concerns/rate_limit_concern.rb`,
+  a thin wrapper around Rails' `rate_limit`). Counters live in `Rails.cache` — memory_store,
+  so per dyno and emptied by every deploy/restart; move to a shared store (Redis/Solid
+  Cache) before running more than one web dyno.
+- Buckets are the client IP (`request.remote_ip`, correct behind Heroku's router) or the
+  hashed e-mail (`Authentication::HashedEmail`), never the cleartext address. A hit logs
+  `Rate limit hit: <controller>/<name>` and an Ahoy `rate_limited` event, once per window.
+- The test env's cache is a null store; `test_helper` gives every test a fresh MemoryStore
+  via `RateLimitConcern.store=`, so the whole suite runs with the limits live.
+- Locally (dev cache is memory_store) restart the server to clear counters.
+
 ## Dev environment
 
 - `docker compose up -d` runs the Rails app on http://localhost:3003. It requires the

@@ -3,6 +3,15 @@ class EmailsController < ApplicationController
 
   layout 'authentication'
 
+  # Changing e-mail sends a code mail (create without a code) and checks
+  # the code (create with one, verify). Same reasoning and limits as the
+  # code step of registration, keyed by the new address.
+  limit_requests 'ip', to: 30, within: 15.minutes, only: %i[create verify], if: :post_request?
+  limit_requests 'email', to: 15, within: 15.minutes, only: %i[create verify], if: :post_request?,
+                          by: -> { rate_limit_email_key(params[:email]) }
+  limit_requests 'email_daily', to: 50, within: 1.day, only: %i[create verify], if: :post_request?,
+                                by: -> { rate_limit_email_key(params[:email]) }
+
   def verify
     @code = email_verifier.verifier
 

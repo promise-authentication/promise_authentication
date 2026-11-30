@@ -2,6 +2,14 @@ class AuthenticationController < ApplicationController
   skip_before_action :verify_authenticity_token, only: [:authenticate]
   before_action :require_signed_id, except: %i[verify_password authenticate logout]
 
+  # Every password check costs an Argon2 hash. Per IP against floods and
+  # one-machine guessing; per account against guessing spread over many
+  # IPs. The account limit is a short window on purpose: whoever floods
+  # someone's address locks them out for minutes, not for the day.
+  limit_requests 'ip', to: 30, within: 5.minutes, only: :authenticate
+  limit_requests 'account', to: 10, within: 15.minutes, only: :authenticate,
+                            by: -> { rate_limit_email_key(params[:email]) }
+
   rescue_from Authentication::RelyingParty::WellKnownUnavailable, with: :relying_party_unreachable
 
   def confirm

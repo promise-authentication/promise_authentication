@@ -211,6 +211,11 @@ da:
       header: ✅
       description: Du vil modtage en e-mail, som du kan bruge til at nulstille dit password.
       back: Tilbage
+  rate_limits:
+    show:
+      header: Lige et øjeblik
+      description: Vi har modtaget mange forsøg på kort tid, så vi holder en lille pause for at passe på din konto. Vent et par minutter, og prøv igen.
+      back: Tilbage
   recoveries:
     index:
       header: Nulstil password

@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
   include RelyingPartyConcern
   include TurnstileConcern
   include BackToConcern
+  include RateLimitConcern
 
   protect_from_forgery with: :reset_session
 
