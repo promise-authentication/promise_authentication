@@ -75,7 +75,10 @@ class Authentication::RelyingParty
 
   def self.http_client
     Faraday.new do |builder|
-      builder.use :http_cache, store: Rails.cache, logger: Rails.logger, serializer: Marshal
+      # JSON, not Marshal: the cached responses come from the parties' own
+      # servers, and Marshal.load of anything that could be tampered with is
+      # a code-execution risk the day the cache moves to a shared store.
+      builder.use :http_cache, store: Rails.cache, logger: Rails.logger, serializer: JSON
       builder.use FaradayMiddleware::FollowRedirects
       # A single dropped connection mid-login must not fail the sign-in —
       # retry twice (0.2s, 0.4s) before giving up.
