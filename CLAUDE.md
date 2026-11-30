@@ -19,12 +19,13 @@
 `Trust::KeyPair` talks to promise_key_registry (Heroku `key-registry-production`).
 `PROMISE_KEY_REGISTRY_API_ROOT` is the registry's base URL and
 `PROMISE_KEY_REGISTRY_API_SECRET` its secret, sent as `Authorization: Bearer`.
-The legacy form put the secret in the URL (`…/api/<secret>`), which logged it on
-every request; it still works while no `_SECRET` is set. Switch-over order:
-deploy the registry (accepts both) → set `PROMISE_KEY_REGISTRY_API_SECRET` and
-deploy this app → change `PROMISE_KEY_REGISTRY_API_ROOT` to the bare host →
-remove the registry's legacy route → rotate `API_SECRET` (registry) and
-`PROMISE_KEY_REGISTRY_API_SECRET` (here) together.
+The secret used to be in the URL (`…/api/<secret>`), which logged it on every
+request; the registry no longer accepts that (switched 2026-11-30). In dev the
+registry's `API_SECRET` is `secret` (its docker-compose.yml).
+
+Rotating the secret (both apps at once; the value is never printed):
+`S=$(openssl rand -hex 32); heroku config:set API_SECRET=$S -a key-registry-production >/dev/null && heroku config:set PROMISE_KEY_REGISTRY_API_SECRET=$S -a promise-auth-production >/dev/null; unset S`.
+Registration and recovery fail for the ~20 s between the two restarts.
 
 ## Bounce detection for the verification mail
 
@@ -83,8 +84,8 @@ run the base and the branch side by side and compare screenshots pixel by pixel.
    and `bin/rails runner "Trust::Certificate.rotate!"`.
 2. Seed identical data in both (fixed unique colour, a pending code with a shared
    timestamp): `SEED_AT=$(date -u +%Y-%m-%dT%H:%M:00Z)` then
-   `SEED_AT=$SEED_AT PROMISE_KEY_REGISTRY_API_ROOT=http://localhost:3004/api/secret bin/rails runner script/visual/seed.rb`.
-3. Start each with `PROMISE_KEY_REGISTRY_API_ROOT=http://localhost:3004/api/secret bin/rails server -p 4001`
+   `SEED_AT=$SEED_AT PROMISE_KEY_REGISTRY_API_ROOT=http://localhost:3004 PROMISE_KEY_REGISTRY_API_SECRET=secret bin/rails runner script/visual/seed.rb`.
+3. Start each with `PROMISE_KEY_REGISTRY_API_ROOT=http://localhost:3004 PROMISE_KEY_REGISTRY_API_SECRET=secret bin/rails server -p 4001`
    (resp. 4002). kms from `../promise_key_registry` is reachable on localhost:3004.
 4. `node script/visual/shoot.mjs http://localhost:4001 /tmp/before` (and 4002 →
    after). Headless Chrome over CDP with Node's built-in WebSocket, no npm deps.
