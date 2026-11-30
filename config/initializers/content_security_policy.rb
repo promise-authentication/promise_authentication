@@ -19,7 +19,13 @@ Rails.application.configure do
     policy.frame_ancestors :none
     # No form-action: the go_to form ends in a redirect to the relying
     # party (any https site or app scheme), and form-action covers redirects.
+    policy.report_uri      '/csp-reports'
   end
+
+  # Report-only for a first week in production: browsers report what the
+  # policy would block to /csp-reports (see `rake csp:report`) instead of
+  # blocking it. Enforce once the reports are clean.
+  config.content_security_policy_report_only = true
 
   # The session id, not a fresh random value: Turbolinks fetches the next
   # page and re-creates its scripts with that page's nonce, while the CSP
