@@ -32,6 +32,12 @@ class TasksTest < ActiveSupport::TestCase
     assert swept
   end
 
+  test 'recovery_tokens:sweep deletes expired recovery tokens' do
+    Authentication::RecoveryToken.stub :sweep_expired!, 3 do
+      assert_output("3 expired recovery tokens deleted\n") { run_task('recovery_tokens:sweep') }
+    end
+  end
+
   test 'trust:roll_certificates rotates the certificates' do
     rotated = false
     Trust::Certificate.stub :rotate!, -> { rotated = true } do

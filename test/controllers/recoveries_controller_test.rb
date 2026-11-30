@@ -71,4 +71,32 @@ class RecoveriesControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to login_path
   end
+
+  test 'an expired link goes to the front page and changes nothing' do
+    email = 'hello@world.dk'
+    token = recovery_token_for(email)
+
+    travel Authentication::RecoveryToken::LIFETIME + 1.second do
+      get token_recoveries_path(token_id: token)
+      assert_redirected_to root_path
+
+      post token_recoveries_path(token_id: token, new_password: 'hello')
+      assert_redirected_to root_path
+    end
+
+    post authenticate_url, params: { email: email, password: 'hello' }
+    assert_nil cookies[:user_id], 'the new password was not set'
+  end
+
+  test 'recovering uses up the other recovery mails too' do
+    email = 'hello@world.dk'
+    first = recovery_token_for(email)
+    Authentication::Services::SendRecoveryMail.new(email: email).call
+    second = Authentication::RecoveryToken.last.token
+
+    post token_recoveries_path(token_id: second, new_password: 'hello')
+
+    get token_recoveries_path(token_id: first)
+    assert_redirected_to root_path
+  end
 end

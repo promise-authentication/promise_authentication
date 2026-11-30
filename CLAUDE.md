@@ -9,8 +9,10 @@
   `heroku releases -a promise-auth-production`, roll back with `heroku rollback`.
 - Recurring jobs run via the Heroku Scheduler add-on (no CLI/API for its job list —
   manage via `heroku addons:open scheduler -a promise-auth-production`). Expected
-  entries: `rake trust:roll_certificates` and daily `rake statistics:sweep`
-  (6-month visit-statistics retention promised by /privacy).
+  entries: `rake trust:roll_certificates`, daily `rake statistics:sweep`
+  (6-month visit-statistics retention promised by /privacy) and daily
+  `rake recovery_tokens:sweep` (recovery links expire after 24 hours; the sweep
+  only removes the dead rows, expiry is enforced on lookup).
 
 ## Bounce detection for the verification mail
 
