@@ -33,7 +33,7 @@ gem 'groupdate'
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
 gem 'rails', '~> 8.0.5', '>= 8.0.5.2'
 # Use Puma as the app server
-gem 'puma', '~> 7.2', '>= 7.2.2'
+gem 'puma', '~> 7.2', '>= 7.2.3'
 # Use SCSS for stylesheets
 # Transpile app-like JavaScript. Read more: https://github.com/rails/webpacker
 # gem 'webpacker', '~> 5.2'
