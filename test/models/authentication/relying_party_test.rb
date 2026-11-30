@@ -244,7 +244,12 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
 
   test 'name html keeps the name on one line' do
     @relying_party.name = 'Hello World'
-    assert_equal 'Hello&nbspWorld', @relying_party.name_html
+    assert_equal 'Hello&nbsp;World', @relying_party.name_html
     assert @relying_party.name_html.html_safe?
+  end
+
+  test 'name html escapes the name the party chose' do
+    @relying_party.name = '<img src=x onerror=alert(1)> & co'
+    assert_equal '&lt;img&nbsp;src=x&nbsp;onerror=alert(1)&gt;&nbsp;&amp;&nbsp;co', @relying_party.name_html
   end
 end

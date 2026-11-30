@@ -189,8 +189,10 @@ class Authentication::RelyingParty
     allowed_schemes.include?(uri.scheme)
   end
 
+  # The name comes from the party's own promise.json: escape it before
+  # adding the non-breaking spaces.
   def name_html
-    name.gsub(' ', '&nbsp').html_safe
+    ERB::Util.html_escape(name).gsub(' ', '&nbsp;').html_safe
   end
 
   def default_redirect_uri
