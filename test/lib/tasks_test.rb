@@ -20,6 +20,15 @@ class TasksTest < ActiveSupport::TestCase
     end
   end
 
+  test 'about:demo_user creates the demo account once' do
+    AboutDemo.stub :create!, true do
+      assert_output("demo account created\n") { run_task('about:demo_user') }
+    end
+    AboutDemo.stub :create!, false do
+      assert_output("demo account already exists\n") { run_task('about:demo_user') }
+    end
+  end
+
   test 'bounces:poll says when the mailbox is not configured' do
     assert_output("bounce mailbox not configured\n") { run_task('bounces:poll') }
   end
