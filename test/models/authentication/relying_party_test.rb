@@ -252,4 +252,21 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
     @relying_party.name = '<img src=x onerror=alert(1)> & co'
     assert_equal '&lt;img&nbsp;src=x&nbsp;onerror=alert(1)&gt;&nbsp;&amp;&nbsp;co', @relying_party.name_html
   end
+
+  test 'well-known responses are cached, serialized as JSON rather than Marshal' do
+    stub = stub_request(:get, 'https://cached.example/.well-known/promise.json')
+           .to_return(status: 200, body: { name: 'Cached' }.to_json,
+                      headers: { 'Content-Type' => 'application/json', 'Cache-Control' => 'max-age=300' })
+    store = ActiveSupport::Cache::MemoryStore.new
+
+    Rails.stub :cache, store do
+      2.times { assert_equal 'Cached', Authentication::RelyingParty.find('cached.example').name }
+    end
+    assert_requested stub, times: 1
+
+    # The serializer faraday-http-cache uses for what it stores. (Rails'
+    # MemoryStore marshals whole entries internally; that's our own data.)
+    handler = Authentication::RelyingParty.http_client.builder.handlers.find { |h| h.klass == Faraday::HttpCache }
+    assert_equal JSON, handler.instance_variable_get(:@args).first[:serializer]
+  end
 end
