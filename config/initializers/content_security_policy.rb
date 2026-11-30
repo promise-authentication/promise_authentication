@@ -27,11 +27,16 @@ Rails.application.configure do
   # blocking it. Enforce once the reports are clean.
   config.content_security_policy_report_only = true
 
-  # The session id, not a fresh random value: Turbolinks fetches the next
-  # page and re-creates its scripts with that page's nonce, while the CSP
-  # stays the one the first page was loaded with. The id is the same across
-  # a visit (sign-in and sign-out are full page loads), and with the cookie
-  # store it is not a secret.
-  config.content_security_policy_nonce_generator = ->(request) { request.session.id.to_s.presence || SecureRandom.base64(16) }
+  # One random nonce per browser, kept in its own cookie, not a fresh value
+  # per request: Turbolinks fetches the next page and re-creates its scripts
+  # with that page's nonce, while the CSP stays the one the first page was
+  # loaded with. Not the session id either: /login resets the session, which
+  # broke every inline script on a login page reached through Turbolinks.
+  config.content_security_policy_nonce_generator = lambda do |request|
+    jar = request.cookie_jar
+    jar[:csp_nonce].presence || SecureRandom.base64(16).tap do |nonce|
+      jar[:csp_nonce] = { value: nonce, httponly: true, secure: Rails.env.production?, same_site: :lax }
+    end
+  end
   config.content_security_policy_nonce_directives = %w[script-src]
 end

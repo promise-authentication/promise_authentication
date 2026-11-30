@@ -25,11 +25,31 @@ class SecurityHeadersTest < ActionDispatch::IntegrationTest
     inline.each { |tag| assert_includes tag, %(nonce="#{nonce}") }
   end
 
+  def nonce = csp_header[/'nonce-([^']+)'/, 1]
+
   test 'the nonce stays the same across a visit, as Turbolinks needs' do
     get login_path
-    first = csp_header[/'nonce-([^']+)'/, 1]
+    first = nonce
     get privacy_path
-    assert_equal first, csp_header[/'nonce-([^']+)'/, 1]
+    assert_equal first, nonce
+  end
+
+  # /login resets the session; a nonce tied to the session changed there and
+  # every inline script on a login page reached through Turbolinks was blocked.
+  test 'the nonce survives the session reset on the login page' do
+    get privacy_path
+    first = nonce
+    get login_path
+    get login_path(client_id: 'example.com')
+    assert_equal first, nonce
+  end
+
+  test 'the nonce cookie is not readable by scripts' do
+    get login_path
+
+    set_cookie = Array(response.headers['Set-Cookie']).join("\n")
+    assert_match(/csp_nonce=[^;]+;[^\n]*httponly/i, set_cookie)
+    assert_match(/csp_nonce=[^;]+;[^\n]*samesite=lax/i, set_cookie)
   end
 
   test 'no page relies on inline event handlers or javascript: URLs' do
