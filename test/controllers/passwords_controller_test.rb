@@ -40,7 +40,8 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
 
     assert_emails 1 do
       post '/password/recover', params: { email: @email }
-      token = Authentication::RecoveryToken.where(user_id: auth.user_id).last.token
+      token = recovery_token_from_last_mail
+      assert_equal Authentication::RecoveryToken.digest(token), Authentication::RecoveryToken.where(user_id: auth.user_id).last.token
       email = ActionMailer::Base.deliveries.first
       assert_includes email.to, @email
       assert_includes email.html_part.body.to_s, token
@@ -72,7 +73,8 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     Authentication::RelyingParty.stub :find, relying_party do
       assert_emails 1 do
         post '/password/recover', params: { email: @email, client_id: relying_party_id }
-        token = Authentication::RecoveryToken.where(user_id: auth.user_id).last.token
+        token = recovery_token_from_last_mail
+        assert_equal Authentication::RecoveryToken.digest(token), Authentication::RecoveryToken.where(user_id: auth.user_id).last.token
         email = ActionMailer::Base.deliveries.first
         assert_includes email.to, @email
         assert_includes email.subject.to_s, 'Sandbox'

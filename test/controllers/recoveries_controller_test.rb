@@ -13,7 +13,7 @@ class RecoveriesControllerTest < ActionDispatch::IntegrationTest
 
     # Request the recovery
     Authentication::Services::SendRecoveryMail.new(email: email).call
-    token = Authentication::RecoveryToken.find_by_user_id(user_id).token
+    token = recovery_token_from_last_mail
 
     # Get the view
     get token_recoveries_path(token_id: token)
@@ -43,7 +43,7 @@ class RecoveriesControllerTest < ActionDispatch::IntegrationTest
   def recovery_token_for(email)
     Authentication::Services::Authenticate.new(email: email, password: 'secret').register!
     Authentication::Services::SendRecoveryMail.new(email: email).call
-    Authentication::RecoveryToken.last.token
+    recovery_token_from_last_mail
   end
 
   test 'an unknown token goes to the front page' do
@@ -57,7 +57,7 @@ class RecoveriesControllerTest < ActionDispatch::IntegrationTest
     post token_recoveries_path(token_id: token, new_password: '')
 
     assert_response :success
-    assert Authentication::RecoveryToken.find_by_token(token), 'the token is still usable'
+    assert Authentication::RecoveryToken.find_unexpired(token), 'the token is still usable'
   end
 
   test 'a recovery that cannot be decrypted sends the user to login' do
@@ -92,7 +92,7 @@ class RecoveriesControllerTest < ActionDispatch::IntegrationTest
     email = 'hello@world.dk'
     first = recovery_token_for(email)
     Authentication::Services::SendRecoveryMail.new(email: email).call
-    second = Authentication::RecoveryToken.last.token
+    second = recovery_token_from_last_mail
 
     post token_recoveries_path(token_id: second, new_password: 'hello')
 

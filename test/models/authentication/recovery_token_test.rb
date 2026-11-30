@@ -3,19 +3,34 @@ require 'test_helper'
 class Authentication::RecoveryTokenTest < ActiveSupport::TestCase
   Token = Authentication::RecoveryToken
 
+  test 'only a digest of the token is stored' do
+    token = Token.issue!('u1')
+
+    stored = Token.sole.token
+    assert_match(/\A\h{64}\z/, stored)
+    assert_not_equal token, stored
+    assert_equal Digest::SHA256.hexdigest(token), stored
+  end
+
+  test 'the stored digest is not itself a usable token' do
+    Token.issue!('u1')
+
+    assert_nil Token.find_unexpired(Token.sole.token)
+  end
+
   test 'a token is found until it expires' do
-    Token.create!(token: 'abc', user_id: 'u1')
+    token = Token.issue!('u1')
 
     travel Token::LIFETIME - 1.second do
-      assert_equal 'u1', Token.find_unexpired('abc').user_id
+      assert_equal 'u1', Token.find_unexpired(token).user_id
     end
     travel Token::LIFETIME + 1.second do
-      assert_nil Token.find_unexpired('abc')
+      assert_nil Token.find_unexpired(token)
     end
   end
 
   test 'a blank or unknown token finds nothing' do
-    Token.create!(token: 'abc', user_id: 'u1')
+    Token.issue!('u1')
 
     assert_nil Token.find_unexpired(nil)
     assert_nil Token.find_unexpired('')
@@ -23,22 +38,22 @@ class Authentication::RecoveryTokenTest < ActiveSupport::TestCase
   end
 
   test 'using up deletes every token of that user only' do
-    Token.create!(token: 'a', user_id: 'u1')
-    Token.create!(token: 'b', user_id: 'u1')
-    Token.create!(token: 'c', user_id: 'u2')
+    Token.issue!('u1')
+    Token.issue!('u1')
+    other = Token.issue!('u2')
 
     Token.use_up!('u1')
 
-    assert_equal %w[c], Token.pluck(:token)
+    assert_equal [Token.digest(other)], Token.pluck(:token)
   end
 
   test 'the sweep deletes only expired tokens' do
-    Token.create!(token: 'old', user_id: 'u1')
+    Token.issue!('u1')
     travel Token::LIFETIME + 1.second do
-      Token.create!(token: 'new', user_id: 'u1')
+      fresh = Token.issue!('u1')
 
       assert_equal 1, Token.sweep_expired!
-      assert_equal %w[new], Token.pluck(:token)
+      assert_equal [Token.digest(fresh)], Token.pluck(:token)
     end
   end
 end

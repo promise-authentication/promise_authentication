@@ -61,6 +61,12 @@ class ActiveSupport::TestCase
         to_return(status: 200, body: "", headers: {})
   end
 
+  # The recovery token as the user gets it: from the link in the last mail.
+  # The database only holds its digest.
+  def recovery_token_from_last_mail
+    ActionMailer::Base.deliveries.last.text_part.body.to_s[%r{/tokens/([^/?\s]+)/recoveries}, 1]
+  end
+
   teardown do
     ENV['PROMISE_KEY_REGISTRY_API_ROOT'] = @old_domain
     ENV['PROMISE_KEY_REGISTRY_API_SECRET'] = @old_registry_secret
