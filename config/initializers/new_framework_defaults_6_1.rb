@@ -23,7 +23,10 @@
 #
 # This change is not backwards compatible with earlier Rails versions.
 # It's best enabled when your entire app is migrated and stable on 6.1.
-# Rails.application.config.action_dispatch.cookies_same_site_protection = :lax
+# Enabled 2026-11-30: the session cookie went out without SameSite. Lax lets
+# relying parties send users here by top-level GET (/a/<client_id>, magic
+# links), which is all that arrives cross-site; every POST is same-site.
+Rails.application.config.action_dispatch.cookies_same_site_protection = :lax
 
 # Generate CSRF tokens that are encoded in URL-safe Base64.
 #

@@ -65,4 +65,13 @@ class SecurityHeadersTest < ActionDispatch::IntegrationTest
     assert_includes response.headers['Permissions-Policy'], 'camera=()'
     assert_nil response.headers['Feature-Policy']
   end
+
+  test 'the session cookie is SameSite=Lax' do
+    get login_path
+
+    session_cookie = Array(response.headers['Set-Cookie']).join("\n").lines.grep(/_promise_authentication_session=/).first
+    assert session_cookie, 'a session cookie is set'
+    assert_match(/samesite=lax/i, session_cookie)
+    assert_match(/httponly/i, session_cookie)
+  end
 end
