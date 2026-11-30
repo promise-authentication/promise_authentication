@@ -21,6 +21,23 @@ class Admin::EmailsControllerTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test 'compares the key in constant time and refuses an empty one' do
+    compared = []
+    ActiveSupport::SecurityUtils.stub :secure_compare, ->(a, b) { compared << [a, b]; a == b } do
+      post '/admin/relying_parties/example.com/emails', params: @base_params
+    end
+    assert_response :created
+    assert_equal [[@base_params[:secret_key], @base_params[:secret_key]]], compared
+
+    post '/admin/relying_parties/example.com/emails', params: @base_params.merge(secret_key: '')
+    assert_response :forbidden
+  end
+
+  test 'a key for one party does not open another' do
+    post '/admin/relying_parties/other.example/emails', params: @base_params
+    assert_response :forbidden
+  end
+
   test 'creation and deletion' do
     post '/admin/relying_parties/example.com/emails', params: @base_params
     # And handles double
@@ -35,6 +52,4 @@ class Admin::EmailsControllerTest < ActionDispatch::IntegrationTest
 
     assert_nil Authentication::RelyingPartyEmail.find_by_hashed_email(hashed_email)
   end
-
-
 end

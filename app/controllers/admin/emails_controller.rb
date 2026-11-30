@@ -24,10 +24,12 @@ class Admin::EmailsController < ApplicationController
 
   private
 
+  # Constant-time comparison, so the response time doesn't reveal how much
+  # of a guessed key is right.
   def authenticate_relying_party
-    unless params[:secret_key] == relying_party.secret_key_base64
-      head :forbidden
-    end
+    given = params[:secret_key].to_s
+    authorized = given.present? && ActiveSupport::SecurityUtils.secure_compare(given, relying_party.secret_key_base64)
+    head :forbidden unless authorized
   end
 
   def relying_party
