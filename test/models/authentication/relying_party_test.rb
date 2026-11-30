@@ -267,6 +267,20 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
     # The serializer faraday-http-cache uses for what it stores. (Rails'
     # MemoryStore marshals whole entries internally; that's our own data.)
     handler = Authentication::RelyingParty.http_client.builder.handlers.find { |h| h.klass == Faraday::HttpCache }
-    assert_equal JSON, handler.instance_variable_get(:@args).first[:serializer]
+    assert_equal BinarySafeJson, handler.instance_variable_get(:@args).first[:serializer]
+  end
+
+  # v525 used plain JSON and every login page with a party logo failed:
+  # JSON can't hold a PNG body.
+  test 'binary responses such as logos go through the cache too' do
+    png = File.binread(Rails.root.join('app/assets/images/logo.png'))
+    stub = stub_request(:get, 'https://cached.example/logo.png')
+           .to_return(status: 200, body: png, headers: { 'Content-Type' => 'image/png', 'Cache-Control' => 'max-age=300' })
+
+    Rails.stub :cache, ActiveSupport::Cache::MemoryStore.new do
+      2.times { assert_equal png, Authentication::RelyingParty.fetch('https://cached.example/logo.png').body.b }
+    end
+    assert_requested stub, times: 1
   end
 end
+
