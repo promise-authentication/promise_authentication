@@ -9,7 +9,8 @@ services:
     command: bash -c "bundle exec rails db:prepare; rm -f tmp/pids/server.pid && bin/dev"
     stdin_open: true
     environment:
-      PROMISE_KEY_REGISTRY_API_ROOT: http://promise_kms:3000/api/secret
+      PROMISE_KEY_REGISTRY_API_ROOT: http://promise_kms:3000
+      PROMISE_KEY_REGISTRY_API_SECRET: secret
       RAILS_ENV: development
       NODE_ENV: development
       RAILS_BIND: 0.0.0.0
