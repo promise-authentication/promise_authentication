@@ -23,6 +23,9 @@ class Oauth2::TokenControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     body = response_json
     assert_equal ACCESS_TOKEN_TYPE, body['issued_token_type']
+    assert_equal 'DPoP', body['token_type'], 'a DPoP-bound access token is not a Bearer token (RFC 9449 §5)'
+    assert_equal 'no-store', response.headers['Cache-Control']
+    assert_equal 'no-cache', response.headers['Pragma']
     assert_equal 120, body['expires_in']
     assert_nil body['refresh_token'], 'Promise issues no refresh tokens'
 

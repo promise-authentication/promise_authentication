@@ -60,10 +60,15 @@ class Oauth2::TokenController < ApplicationController
       client_id: grant.relying_party_id
     )
 
+    # Every access token from here is bound to a key, so its type is
+    # "DPoP" (RFC 9449 §5): a client that sent it as a plain bearer token
+    # would be refused by the resource server. Never cached (RFC 6749 §5.1).
+    response.set_header('Cache-Control', 'no-store')
+    response.set_header('Pragma', 'no-cache')
     render json: {
       access_token: access_token,
       issued_token_type: ACCESS_TOKEN_TYPE,
-      token_type: 'Bearer',
+      token_type: 'DPoP',
       expires_in: Oauth2::AccessToken::TTL
     }
   rescue Dpop::Proof::InvalidProof => e
