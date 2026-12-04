@@ -26,6 +26,7 @@ class Authentication::RelyingParty
     return nil if id.blank?
 
     config = well_knowns(well_known_url(id))
+    config = {} unless config.is_a?(Hash) # valid JSON, but not an object
     new(config.slice(*WELL_KNOWN_KEYS, :well_known_unavailable).merge({ id: id }))
   end
 

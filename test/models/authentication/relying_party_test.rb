@@ -204,6 +204,13 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
     assert_not @relying_party.allowed_resource_audience?('https://kms.hello.world')
   end
 
+  test 'a well-known that is JSON but not an object counts as an empty config' do
+    stub_request(:get, 'https://list.example/.well-known/promise.json')
+      .to_return(status: 200, body: '["not", "an", "object"]')
+
+    assert_equal 'list.example', @described_class.find('list.example').name
+  end
+
   test 'a well-known that is not JSON counts as an empty config' do
     stub_request(:get, 'https://garbled.example/.well-known/promise.json')
       .to_return(status: 200, body: '<html>not json</html>')
