@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_04_100000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_04_110000) do
   create_table "ahoy_events", force: :cascade do |t|
     t.integer "visit_id"
     t.integer "user_id"
@@ -163,6 +163,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_04_100000) do
     t.string "relying_party_id", null: false
     t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
+    t.string "dpop_jkt", null: false
     t.index ["expires_at"], name: "index_oauth2_id_token_grants_on_expires_at"
     t.index ["jti_digest"], name: "index_oauth2_id_token_grants_on_jti_digest", unique: true
   end

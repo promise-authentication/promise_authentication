@@ -26,6 +26,28 @@ class TokenExchangeAttacksTest < ActionDispatch::IntegrationTest
     exchange(id_token)
     assert_response :success
 
+    exchange(id_token)
+    assert_exchange_refused
+  end
+
+  # C3.1, the other half: the exchange bound the access token to whatever
+  # key the caller brought, so a stolen id_token gave the thief a session
+  # bound to the thief's own key.
+  test 'a stolen id_token cannot be exchanged with another key than the sign-in named' do
+    id_token = issue_id_token
+
+    exchange(id_token, dpop: dpop_proof(@attacker_key))
+    assert_exchange_refused 'invalid_dpop_proof'
+
+    # ... and the attempt did not use the exchange up for the real device.
+    exchange(id_token)
+    assert_response :success
+    assert_equal jkt_of(@device_key), decoded_access_token.first.dig('cnf', 'jkt')
+  end
+
+  test 'an id_token from a sign-in that named no device key cannot be exchanged' do
+    id_token = issue_id_token(key: nil)
+
     exchange(id_token, dpop: dpop_proof(@attacker_key))
     assert_exchange_refused
   end
@@ -55,7 +77,7 @@ class TokenExchangeAttacksTest < ActionDispatch::IntegrationTest
   test 'an access token is refused as subject even when a grant exists for its jti' do
     exchange(issue_id_token, audience: KMS)
     access_token = response_json['access_token']
-    grant_for(decoded_access_token.first['jti'])
+    grant_for(decoded_access_token.first['jti'], key: @attacker_key)
 
     exchange(access_token, audience: API, dpop: dpop_proof(@attacker_key))
     assert_exchange_refused
@@ -63,7 +85,7 @@ class TokenExchangeAttacksTest < ActionDispatch::IntegrationTest
 
   test 'a token bound to a key (cnf) is refused as subject whatever its typ' do
     claims = id_token_claims(cnf: { jkt: jkt_of(@attacker_key) })
-    grant_for(claims[:jti])
+    grant_for(claims[:jti], key: @attacker_key)
 
     exchange(promise_signed(claims), dpop: dpop_proof(@attacker_key))
     assert_exchange_refused

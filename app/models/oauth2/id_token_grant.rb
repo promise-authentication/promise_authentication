@@ -6,6 +6,12 @@
 # with the same key (id_tokens, access tokens), and only this row says "this
 # one came out of a sign-in".
 #
+# A grant exists only for a sign-in that named its device key (`dpop_jkt`,
+# RFC 9449 §10), and the exchange accepts that key only. The id_token
+# travels in a redirect URL (browser history, the relying party's access
+# log, a Referer); bound like this, reading it there is not enough to
+# exchange it. A sign-in without `dpop_jkt` leaves no row at all.
+#
 # Only a digest of the `jti` is stored, so the rows cannot be joined with
 # the sign-in statistics (which hold the `jti`) by someone reading the
 # database. Rows are deleted once expired: every new grant sweeps.
@@ -15,11 +21,19 @@ class Oauth2::IdTokenGrant < ApplicationRecord
 
   def self.digest(jti) = Digest::SHA256.hexdigest(jti.to_s)
 
-  def self.record!(id_token)
+  # An RFC 7638 SHA-256 thumbprint: 32 bytes, base64url without padding.
+  JKT_FORMAT = /\A[A-Za-z0-9_-]{43}\z/
+
+  # Returns nil (and records nothing) for a sign-in that named no device
+  # key, or something that is not a thumbprint.
+  def self.record!(id_token, dpop_jkt:)
+    return unless dpop_jkt.is_a?(String) && dpop_jkt.match?(JKT_FORMAT)
+
     sweep_expired!
     create!(
       jti_digest: digest(id_token.jti),
       relying_party_id: id_token.aud,
+      dpop_jkt: dpop_jkt,
       expires_at: Authentication::IdToken::LIFETIME.from_now
     )
   end
@@ -28,6 +42,10 @@ class Oauth2::IdTokenGrant < ApplicationRecord
     return if jti.blank?
 
     unexpired.find_by(jti_digest: digest(jti))
+  end
+
+  def bound_to?(jkt)
+    ActiveSupport::SecurityUtils.secure_compare(dpop_jkt, jkt.to_s)
   end
 
   def self.sweep_expired!

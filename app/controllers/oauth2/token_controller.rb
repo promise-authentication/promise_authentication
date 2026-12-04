@@ -15,7 +15,9 @@ class Oauth2::TokenController < ApplicationController
   #
   # The subject token must be an id_token Promise issued at a sign-in
   # (Oauth2::SubjectToken, Oauth2::IdTokenGrant) and can be exchanged once
-  # per audience. Promise's own access tokens are never a subject token, so
+  # per audience, with a proof by the device key that sign-in named in
+  # `dpop_jkt`: the access token is bound to the key the person signed in
+  # with, never to whatever key the caller of this endpoint brings. Promise's own access tokens are never a subject token, so
   # a party that receives one cannot swap it for another audience.
   def exchange
     return if invalid_request?
@@ -29,6 +31,9 @@ class Oauth2::TokenController < ApplicationController
       http_method: request.method,
       http_url: request.url
     )
+    unless grant.bound_to?(proof.jkt)
+      return render_error('invalid_dpop_proof', 'not the key the sign-in was started with', status: :bad_request)
+    end
 
     # Last, so a request that fails any check above does not use the
     # exchange up.

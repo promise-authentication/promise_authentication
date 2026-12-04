@@ -4,7 +4,8 @@ class MagicLinkFlowTest < ActionDispatch::IntegrationTest
   EMAIL = 'new-user@example.com'.freeze
   LOGIN_CONFIGURATION = {
     'redirect_uri' => 'https://rp.example.com/callback?state=secret',
-    'nonce' => 'some-nonce'
+    'nonce' => 'some-nonce',
+    'dpop_jkt' => 'NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs'
   }.freeze
 
   setup do

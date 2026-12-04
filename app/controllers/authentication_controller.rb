@@ -58,8 +58,9 @@ class AuthenticationController < ApplicationController
         user_id: id_token.sub,
         relying_party_id: id_token.aud
       )
-      # Lets this id_token be exchanged at /oauth2/token, once per audience.
-      Oauth2::IdTokenGrant.record!(id_token)
+      # Lets this id_token be exchanged at /oauth2/token, once per audience,
+      # by the device key the sign-in was started with (and by no other).
+      Oauth2::IdTokenGrant.record!(id_token, dpop_jkt: login_configuration[:dpop_jkt])
 
       redirect_to relying_party.redirect_uri(
         id_token: id_token,

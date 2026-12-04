@@ -22,9 +22,9 @@ module Oauth2TestHelper
 
   # An id_token as a sign-in issues it: the token plus the record that it
   # may be exchanged (what AuthenticationController#go_to does).
-  def issue_id_token(sub: 'user-abc', aud: 'example.com', jti: SecureRandom.uuid)
+  def issue_id_token(sub: 'user-abc', aud: 'example.com', jti: SecureRandom.uuid, key: @device_key)
     id_token = Authentication::IdToken.new(sub: sub, aud: aud, jti: jti)
-    Oauth2::IdTokenGrant.record!(id_token)
+    Oauth2::IdTokenGrant.record!(id_token, dpop_jkt: key && jkt_of(key))
     id_token.to_s
   end
 
@@ -41,10 +41,11 @@ module Oauth2TestHelper
       .merge(overrides).compact
   end
 
-  def grant_for(jti, relying_party_id: 'example.com')
+  def grant_for(jti, relying_party_id: 'example.com', key: @device_key)
     Oauth2::IdTokenGrant.create!(
       jti_digest: Oauth2::IdTokenGrant.digest(jti),
       relying_party_id: relying_party_id,
+      dpop_jkt: jkt_of(key),
       expires_at: 10.minutes.from_now
     )
   end
