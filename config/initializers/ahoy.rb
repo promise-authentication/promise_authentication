@@ -8,3 +8,7 @@ end
 Ahoy.api = true
 Ahoy.mask_ips = true
 Ahoy.cookies = false
+# No geocoding: nothing reads the geo columns, and the lookups would send
+# masked visitor IPs to ipinfo.io — over plain HTTP, keyless — making it a
+# data processor for data we never use.
+Ahoy.geocode = false

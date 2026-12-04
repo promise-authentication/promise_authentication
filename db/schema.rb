@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_04_16_072534) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_30_140000) do
   create_table "ahoy_events", force: :cascade do |t|
     t.integer "visit_id"
     t.integer "user_id"
@@ -109,10 +109,26 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_16_072534) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "csp_violations", force: :cascade do |t|
+    t.date "day", null: false
+    t.string "directive", null: false
+    t.string "blocked", null: false
+    t.string "document_path", null: false
+    t.string "source", default: "", null: false
+    t.integer "count", default: 0, null: false
+    t.index ["day", "directive", "blocked", "document_path", "source"], name: "index_csp_violations_uniqueness", unique: true
+  end
+
   create_table "email_verification_codes", id: :string, force: :cascade do |t|
     t.string "code"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "resend_count", default: 0, null: false
+    t.string "delivery_token"
+    t.datetime "delivery_checked_at"
+    t.datetime "bounced_at"
+    t.string "bounce_reason"
+    t.index ["delivery_token"], name: "index_email_verification_codes_on_delivery_token", unique: true
   end
 
   create_table "event_store_events", id: { type: :string, limit: 36 }, force: :cascade do |t|
@@ -132,6 +148,14 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_16_072534) do
     t.index ["created_at"], name: "index_event_store_events_in_streams_on_created_at"
     t.index ["stream", "event_id"], name: "index_event_store_events_in_streams_on_stream_and_event_id", unique: true
     t.index ["stream", "position"], name: "index_event_store_events_in_streams_on_stream_and_position", unique: true
+  end
+
+  create_table "magic_links", id: :string, force: :cascade do |t|
+    t.string "hashed_email", null: false
+    t.text "ciphertext", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hashed_email"], name: "index_magic_links_on_hashed_email"
   end
 
   create_table "statistics_sign_in_events", force: :cascade do |t|

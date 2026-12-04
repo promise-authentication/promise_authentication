@@ -1,46 +1,204 @@
 <%= content_for :body do %>
+  <%# No greeting when navigating backwards (e.g. "Send ny kode" on
+      verify_email) — back_to links land here with the slide-from-left
+      flash set by move_back. %>
+  <% celebrate = request.get? && flash[:slide_class] != 'a-slide-in-from-left' %>
   <%= form_tag verify_human_registrations_path(registration_configuration), class: 'w-full flex-1' do %>
-    <div class="w-full flex items-center flex-col">
+    <div class="humanflow <%= 'play' if celebrate %> w-full flex items-center flex-col">
       <div class="flex flex-1 flex-row justify-between border-b pb-3 mb-5 w-full pt-8 items-center">
-        <h2 class="text-lg text-primary font-bold leading-none">
+        <h2 class="check-title text-lg text-primary font-bold leading-none">
           <%= t('.title', email: registration_configuration[:email]) %>
         </h2>
-        <a href="javascript:void(toggleDescription());" class="flex flex-row items-center space-x-1">
+        <a href="#" data-toggle-description class="flex flex-row items-center space-x-1">
           <%= image_tag('logo.png', class: 'h-4') %>
           <span class=" bg-clip-text text-transparent bg-gradient-to-t from-blue-900 to-blue-500 tracking-tight text-base font-bold">
             Promise
           </span>
         </a>
       </div>
-      <% if relying_party %>
-        <p class="w-full block text-primary">
-          <%= t('.description_html', name: relying_party.name) %>
-        </p>
-      <% end %>
-      <p class="mt-2 w-full">
-        <%= t('.confirm_email_html', email: registration_configuration[:email]) %>
-      </p>
-      <div class="w-full flex flex-col mt-6 pb-4">
-        <div class="w-full h-24 flex items-center justify-end">
-            <script>
-              function onSuccess(token) {
-                document.getElementById('submit_button').disabled = false;
-                // Remove class that makes it look disabled
-                document.getElementById('submit_button').classList.remove('opacity-50');
-                document.getElementById('submit_button').classList.remove('scale-0');
-                document.getElementById('submit_button').click();
-              }
-            </script>
-          <%= turnstile_tag_html %>
-        </div>
-        <div class="flex w-full justify-end items-center mt-0">
-          <%= back_to(registration_configuration) do |args| new_registration_path(args) end %>
-          <%= button_tag type: 'submit', disabled: true, class: 'button primary opacity-50 scale-0 transition-all', tabindex: 1, data: { 'disable-with' => t('.going_html') }, id: "submit_button" do %>
-            <%= t('.go_on') %><%= arrow_right %>
-          <% end %>
+
+      <%# Event-driven two-screen flow: the "you're new here" greeting
+          (badge pops in, sparkles twinkle, ring pulses) shows while
+          Turnstile decides. If it auto-passes, the form submits straight
+          from the greeting and the human-check text is never shown
+          (appearance=interaction-only keeps the widget invisible too).
+          Only when Turnstile asks for interaction — or on the fallback
+          timeout — does the check screen slide in. The greeting is
+          skipped on re-render after a failed check, and with reduced
+          motion the two screens simply stack, static. %>
+      <style>
+        @media (prefers-reduced-motion: no-preference) {
+          .newbie-badge { animation: newbie-pop .5s cubic-bezier(.22, 1.61, .36, 1) both, newbie-ring .9s ease-out .45s both; }
+          .newbie-sparkles { animation: newbie-twinkle 1.2s ease-in-out .4s both; }
+          /* clip, not hidden: a hidden box is still programmatically
+             scrollable, so focus landing in the (offscreen) second screen
+             would scroll the whole show out of sight. */
+          .humanflow.play .screens { display: grid; overflow: hidden; overflow: clip; }
+          .humanflow.play .screens > * { grid-area: 1 / 1; min-width: 0; }
+          .humanflow.play .screen-celebrate { align-self: center; }
+          .humanflow.play:not(.advance) .screen-check { opacity: 0; visibility: hidden; }
+          .humanflow.play:not(.advance) .check-title { opacity: 0; }
+          .humanflow.play.advance .screen-celebrate { animation: screen-out .45s ease-in both; }
+          .humanflow.play.advance .screen-check { animation: screen-in .5s ease-out .15s both; }
+          .humanflow.play.advance .check-title { animation: title-in .4s ease-out .3s both; }
+          @keyframes newbie-pop {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+          }
+          @keyframes newbie-ring {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .35); }
+            100% { box-shadow: 0 0 0 1.5rem rgba(245, 158, 11, 0); }
+          }
+          @keyframes newbie-twinkle {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            30% { transform: scale(1.25) rotate(-8deg); }
+            60% { transform: scale(.95) rotate(6deg); }
+          }
+          @keyframes title-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+          @keyframes screen-out {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(-110%); opacity: 0; visibility: hidden; }
+          }
+          @keyframes screen-in {
+            from { transform: translateX(110%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+          }
+        }
+      </style>
+      <script nonce="<%= content_security_policy_nonce %>">
+        // Turnstile decides how this page plays out. During the greeting
+        // we hold both outcomes: auto-pass submits as soon as the greeting
+        // has had its moment; a challenge reveals the check screen. The
+        // fallback advance covers Turnstile staying silent (script blocked,
+        // network trouble), so the user is never stuck on the greeting.
+        var playing = <%= celebrate %> && matchMedia('(prefers-reduced-motion: no-preference)').matches;
+        var greetingDone = !playing;
+        var pendingSubmit = false;
+        var pendingAdvance = false;
+        var submitted = false;
+
+        function submitHuman() {
+          submitted = true;
+          document.getElementById('submit_button').click();
+        }
+        function advanceToCheck() {
+          var flow = document.querySelector('.humanflow');
+          if (flow) flow.classList.add('advance');
+        }
+        if (playing) {
+          setTimeout(function () {
+            greetingDone = true;
+            if (pendingSubmit) { submitHuman(); } else if (pendingAdvance) { advanceToCheck(); }
+          }, 2200);
+          setTimeout(function () {
+            if (!submitted && !pendingSubmit) advanceToCheck();
+          }, 6000);
+        }
+        function revealCheck() {
+          if (greetingDone) { advanceToCheck(); } else { pendingAdvance = true; }
+        }
+        function onTurnstileInteractive() {
+          heard = true;
+          revealCheck();
+        }
+        function onSuccess(token) {
+          heard = true;
+          hideTurnstileError();
+          document.getElementById('submit_button').disabled = false;
+          // Remove class that makes it look disabled
+          document.getElementById('submit_button').classList.remove('opacity-50');
+          document.getElementById('submit_button').classList.remove('scale-0');
+          if (greetingDone) { submitHuman(); } else { pendingSubmit = true; }
+        }
+
+        // Failure paths. Without these the page would just sit there with
+        // the button hidden — seen in the wild on an old phone's in-app
+        // browser, where Turnstile reports itself unsupported. Every path
+        // reveals the check screen and puts a message plus "try again"
+        // where the button would have been.
+        var heard = false;
+        <%# to_json escapes <, > and & so the text is safe inside a script. %>
+        var messages = <%= raw({ unsupported: t('.turnstile_unsupported'),
+                                 error: t('.turnstile_error'),
+                                 blocked: t('.turnstile_blocked'),
+                                 silent: t('.turnstile_silent') }.to_json) %>;
+        function showTurnstileError(kind, code) {
+          if (submitted) return;
+          var box = document.getElementById('turnstile_error');
+          document.getElementById('turnstile_error_text').textContent =
+            messages[kind].replace('%{code}', code || '');
+          box.classList.remove('hidden');
+          revealCheck();
+        }
+        function hideTurnstileError() {
+          document.getElementById('turnstile_error').classList.add('hidden');
+        }
+        function onTurnstileUnsupported() {
+          heard = true;
+          showTurnstileError('unsupported');
+        }
+        function onTurnstileError(code) {
+          heard = true;
+          showTurnstileError('error', code);
+          return true; // handled; stop Turnstile's console logging
+        }
+        // Watchdog: api.js never loaded (blocked by an extension or a
+        // network filter), or it loaded but never called back at all.
+        setTimeout(function () {
+          if (heard || submitted || pendingSubmit) return;
+          showTurnstileError(window.turnstile ? 'silent' : 'blocked');
+        }, 15000);
+      </script>
+      <div class="screens w-full">
+        <% if celebrate %>
+          <div class="screen-celebrate w-full flex flex-col items-center pt-2 text-center">
+            <span class="newbie-badge relative flex h-14 w-14 items-center justify-center rounded-full bg-amber-100">
+              <span class="newbie-sparkles text-3xl leading-none" aria-hidden="true">&#x2728;</span>
+            </span>
+            <p class="mt-3 text-lg font-bold text-primary">
+              <%= t '.new_here' %>
+            </p>
+            <p class="text-primary">
+              <%= t '.new_here_email_html', email: registration_configuration[:email] %>
+            </p>
+          </div>
+        <% end %>
+        <div class="screen-check w-full">
+          <p class="w-full block text-primary">
+            <% if relying_party %>
+              <%= t('.description_html', name: relying_party.name) %>
+            <% else %>
+              <%= t('.description') %>
+            <% end %>
+          </p>
+          <p class="mt-2 w-full">
+            <%= t('.confirm_email_html', email: registration_configuration[:email]) %>
+          </p>
+          <div class="w-full flex flex-col mt-6 pb-4">
+            <div class="w-full h-24 flex items-center justify-end">
+              <%= turnstile_tag_html(appearance: 'interaction-only',
+                                     before_interactive: 'onTurnstileInteractive',
+                                     error: 'onTurnstileError',
+                                     unsupported: 'onTurnstileUnsupported') %>
+            </div>
+            <div id="turnstile_error" class="<%= 'hidden' unless @turnstile_rejected %> w-full bg-red-500 text-white text-sm p-3 rounded mb-4 flex flex-col items-start space-y-2">
+              <span id="turnstile_error_text"><%= t('.turnstile_rejected') if @turnstile_rejected %></span>
+              <button type="button" data-reload class="underline font-bold">
+                <%= t('.try_again') %>
+              </button>
+            </div>
+            <div class="flex w-full justify-end items-center mt-0">
+              <%= back_to(registration_configuration) do |args| new_registration_path(args) end %>
+              <%= button_tag type: 'submit', disabled: true, class: 'button primary opacity-50 scale-0 transition-all', tabindex: 1, data: { 'disable-with' => t('.going_html') }, id: "submit_button" do %>
+                <%= t('.go_on') %><%= arrow_right %>
+              <% end %>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   <% end %>
 <% end %>
-

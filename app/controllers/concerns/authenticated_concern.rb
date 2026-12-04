@@ -6,7 +6,15 @@ module AuthenticatedConcern
     helper_method :current_user
     helper_method :login_configuration
     helper_method :registration_configuration
+
+    before_action :flag_remember_me_cookies
   end
+
+  # The "remember me" cookies carry the user id and the vault key, so a
+  # script must never read them (httponly) and other sites must not get
+  # them sent along on their POSTs (SameSite=Lax; top-level GET links from
+  # relying parties and the magic link in the mail still carry them).
+  REMEMBER_ME_COOKIES = %i[user_id vault_key_base64 email].freeze
 
   def require_signed_id
     redirect_to login_path(redirect_to: url_for) unless logged_in?
@@ -71,9 +79,9 @@ module AuthenticatedConcern
 
   def do_sign_in(auth_request)
     if params[:remember_me].present?
-      cookies.encrypted.permanent[:user_id] = auth_request.user_id
-      cookies.encrypted.permanent[:vault_key_base64] = auth_request.vault_key_base64
-      cookies.encrypted.permanent[:email] = params[:email]
+      remember!(:user_id, auth_request.user_id)
+      remember!(:vault_key_base64, auth_request.vault_key_base64)
+      remember!(:email, params[:email])
     end
     session[:user_id] = auth_request.user_id
     session[:vault_key_base64] = auth_request.vault_key_base64
@@ -81,10 +89,29 @@ module AuthenticatedConcern
   end
 
   def update_email_in_session_and_cookies(new_email)
-    cookies.encrypted[:email] = new_email if cookies.encrypted[:email].present?
+    remember!(:email, new_email) if cookies.encrypted[:email].present?
     return unless session[:email].present?
 
     session[:email] = new_email
+  end
+
+  def remember!(name, value)
+    cookies.encrypted.permanent[name] = {
+      value: value, httponly: true, same_site: :lax, secure: Rails.env.production?
+    }
+    session[:remember_me_flagged] = true
+  end
+
+  # Cookies set before remember! existed lack the flags, and a request
+  # doesn't tell which flags a cookie has. So re-issue them once per
+  # session; every cookie written since then went through remember!.
+  def flag_remember_me_cookies
+    return if session[:remember_me_flagged]
+
+    REMEMBER_ME_COOKIES.each do |name|
+      value = cookies.encrypted[name]
+      remember!(name, value) if value.present?
+    end
   end
 
   def do_logout!

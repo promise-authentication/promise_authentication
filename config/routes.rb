@@ -2,6 +2,8 @@ Rails.application.routes.draw do
   # For details on the DSL available within this file, see https://guides.rubyonrails.org/routing.html
   root 'landing#index'
 
+  get 'privacy', to: 'about#privacy', as: 'privacy'
+
   namespace 'about' do
     get 'motivation', as: 'motivation'
     get 'organisation', as: 'organisation'
@@ -20,6 +22,7 @@ Rails.application.routes.draw do
 
   namespace 'root' do
     get '/', to: 'relying_parties#index'
+    get 'funnel', to: 'funnel#show'
     resources :relying_parties, constraints: { id: %r{[^/]+} }, only: [:index]
   end
 
@@ -37,12 +40,17 @@ Rails.application.routes.draw do
   post   'go_to', to: 'authentication#go_to', as: 'go_to'
 
 
+  # The token is a query parameter (not a path segment) so it gets
+  # redacted from request logs via filter_parameters.
+  get 'registrations/magic', to: 'registrations#magic', as: 'magic_registration'
+
   resources :registrations, only: %i[new create] do
     collection do
       get :verify_human
       post :verify_human
       get :verify_email
       post :verify_email
+      get :status
       get :create_password
       post :create_password
     end
@@ -69,8 +77,14 @@ Rails.application.routes.draw do
   get 'me', to: 'humans#show', as: 'dashboard'
   get 'uniq', to: 'humans#uniq', as: 'uniq'
 
+  post 'csp-reports', to: 'csp_reports#create', as: 'csp_reports'
+
   scope path: '.well-known' do
     get 'jwks', to: 'well_knowns#jwks'
+    # Password managers probe this to ask whether we support passkeys. We
+    # don't, so answer a plain 404 from the router instead of letting each
+    # probe (~1700 a day) log a RoutingError.
+    get 'passkey-endpoints', to: proc { [404, { 'content-type' => 'text/plain' }, ['Not Found']] }
   end
 
   namespace 'oauth2' do

@@ -9,11 +9,7 @@ class Authentication::Services::SendRecoveryMail
     if current_user_id.blank?
       PasswordMailer.with(email: email, locale: locale).unknown_mail.deliver_now
     else
-      token = SecureRandom.uuid
-      Authentication::RecoveryToken.create(
-        token: token,
-        user_id: current_user_id
-      )
+      token = Authentication::RecoveryToken.issue!(current_user_id)
       PasswordMailer.with(token: token, email: email, locale: locale, relying_party_name: relying_party&.name).recover_password.deliver_now
     end
   end

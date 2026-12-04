@@ -13,7 +13,7 @@ class RecoveriesControllerTest < ActionDispatch::IntegrationTest
 
     # Request the recovery
     Authentication::Services::SendRecoveryMail.new(email: email).call
-    token = Authentication::RecoveryToken.find_by_user_id(user_id).token
+    token = recovery_token_from_last_mail
 
     # Get the view
     get token_recoveries_path(token_id: token)
@@ -38,5 +38,65 @@ class RecoveriesControllerTest < ActionDispatch::IntegrationTest
 
     vault_key = Base64.strict_decode64(jar.encrypted[:vault_key_base64])
     assert Authentication::Vault.personal_data(user_id, vault_key)
+  end
+
+  def recovery_token_for(email)
+    Authentication::Services::Authenticate.new(email: email, password: 'secret').register!
+    Authentication::Services::SendRecoveryMail.new(email: email).call
+    recovery_token_from_last_mail
+  end
+
+  test 'an unknown token goes to the front page' do
+    get token_recoveries_path(token_id: 'nope')
+    assert_redirected_to root_path
+  end
+
+  test 'a blank new password shows the form again' do
+    token = recovery_token_for('hello@world.dk')
+
+    post token_recoveries_path(token_id: token, new_password: '')
+
+    assert_response :success
+    assert Authentication::RecoveryToken.find_unexpired(token), 'the token is still usable'
+  end
+
+  test 'a recovery that cannot be decrypted sends the user to login' do
+    token = recovery_token_for('hello@world.dk')
+    failing = Object.new
+    def failing.call! = raise(RbNaCl::CryptoError)
+
+    Authentication::Services::RecoverySetPassword.stub :new, ->(*) { failing } do
+      post token_recoveries_path(token_id: token, new_password: 'hello')
+    end
+
+    assert_redirected_to login_path
+  end
+
+  test 'an expired link goes to the front page and changes nothing' do
+    email = 'hello@world.dk'
+    token = recovery_token_for(email)
+
+    travel Authentication::RecoveryToken::LIFETIME + 1.second do
+      get token_recoveries_path(token_id: token)
+      assert_redirected_to root_path
+
+      post token_recoveries_path(token_id: token, new_password: 'hello')
+      assert_redirected_to root_path
+    end
+
+    post authenticate_url, params: { email: email, password: 'hello' }
+    assert_nil cookies[:user_id], 'the new password was not set'
+  end
+
+  test 'recovering uses up the other recovery mails too' do
+    email = 'hello@world.dk'
+    first = recovery_token_for(email)
+    Authentication::Services::SendRecoveryMail.new(email: email).call
+    second = recovery_token_from_last_mail
+
+    post token_recoveries_path(token_id: second, new_password: 'hello')
+
+    get token_recoveries_path(token_id: first)
+    assert_redirected_to root_path
   end
 end

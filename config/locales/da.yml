@@ -6,6 +6,9 @@ da:
   email_already_claimed: Denne e-mail er allerede i brug. Prøv at logge ind i stedet.
   email_changed: Din e-mail er blevet ændret.
   invalid_email_verification_code: Koden er ikke korrekt. Prøv igen.
+  magic_link_invalid: Linket er ikke længere gyldigt. Fortsæt herunder for at få en ny kode.
+  magic_link_superseded: Linket er fra en ældre e-mail. Brug koden fra den nyeste e-mail, vi har sendt dig.
+  too_many_codes_sent: Der er sendt for mange koder til denne e-mail. Brug “Send ny kode” for at få en ny.
   error_changing_email: Der skete en fejl under ændring af din e-mail. Prøv igen.
   activemodel:
     attributes:
@@ -26,6 +29,7 @@ da:
       login: Log ind
       change_password: Skift password
       change_email: Skift e-mail
+      privacy: Privatliv
   layouts:
     application:
       meta_description: "%{name} is a single-sign-on pure identity provider."
@@ -50,9 +54,11 @@ da:
       enter_credentials_html: "%{name} bruger Promise til at logge ind. Angiv den e-mail du vil logge ind på Promise med."
       we_could_not_send_email_html: "Vi kunne ikke sende en e-mail til <strong>%{email}</strong>. Tjek venligst at du har skrevet den rigtigt. Her er beskeden vi har fået: <em class='font-mono'>%{message}</em>."
       redirect_to_dashboard: Du vil blive sendt videre til dit overblik.
+      email_label: Din personlige e-mail
+      email_label_help_html: Brug den e-mail, du regner med at <strong>beholde resten af livet</strong> — ikke en arbejds-, skole- eller studiemail.
       we_save_no_data_html: Din e-mail bliver <em class="whitespace-nowrap">ikke gemt</em> i et læsbart format.
-      what_email_question: Hvilken e-mail skal jeg bruge?
-      what_email_help: Brug den e-mail, der identificerer dig som menneske — din personlige. Undgå delte, arbejdsrelaterede eller rollebaserede adresser (som info@ eller team@). Du skal bruge denne e-mail hver gang du logger ind.
+      what_email_question: Hvorfor skal det være min personlige e-mail?
+      what_email_help: Din e-mail er det, der identificerer dig som menneske her, og du skal bruge den hver gang du logger ind. Arbejds-, skole- og studiemails bliver taget fra dig, når du skifter job eller bliver færdig, og delte eller rollebaserede adresser (som info@ eller team@) tilhører en organisation og ikke dig — den dag du mister adgangen til den indbakke, kan du ikke længere modtage din login-kode. Du kan skifte e-mail senere, mens du er logget ind, men da vi aldrig gemmer den i et læsbart format, kan vi ikke hjælpe dig med at få kontoen tilbage, hvis du mister adgangen først. Så vælg den e-mail, der følger dig hele livet.
       child_account_question: Jeg opretter en konto til mit barn
       child_account_help_html: Hvis dit barn ikke har sin egen e-mail, kan du bruge <code class="bg-white px-1 rounded">ditnavn+barnetsnavn@gmail.com</code>-tricket. De fleste udbydere (Gmail, Outlook, iCloud, Fastmail og flere) ignorerer alt mellem <code>+</code> og <code>@</code>, så mailen lander stadig i din egen indbakke — men tæller som en unik e-mail her. På den måde kan du styre dit barns konto uden at oprette en ny mailkonto.
       did_you_mean_html: Vi har rettet din mail fra %{old_email} til <strong>%{email}</strong>. Er det korrekt? Ellers kan du rette den igen og fortsætte.
@@ -62,41 +68,79 @@ da:
       no_sharing_html: <strong>Ingen personlig data vil blive delt med %{relying_party_name}</strong>. Heller ikke din e-mail. De vil udelukkende få et unikt ID som identificerer dig.
     verify_human:
       title: Er du et menneske?
-      description: Inden vi går videre, skal vi lige have bekræftet at du er et menneske.
-      description_html: Før vi sender dig videre til <span class="whitespace-nowrap">%{name}</span>, skal vi lige have bekræftet at du er et menneske.
+      new_here: Du er ny her
+      new_here_email_html: Lad os få oprettet <strong>%{email}</strong>
+      description: For at kunne oprette dig, skal vi lige have bekræftet, at du er et menneske.
+      description_html: For at kunne oprette dig, og derefter sende dig tilbage til <span class="whitespace-nowrap">%{name}</span>, skal vi lige have bekræftet, at du er et menneske.
       confirm_email_html: Vi sender en kode til <strong>%{email}</strong>.
       go_on: Jeg er et menneske
       going_html: 'Sender&hellip;'
       cancel: Tilbage
+      turnstile_unsupported: Din browser understøttes desværre ikke af vores menneske-tjek. Åbn siden i en opdateret browser som Chrome, Safari eller Firefox (ikke inde i en anden app), og prøv igen.
+      turnstile_error: "Menneske-tjekket fejlede (kode %{code}). Prøv at genindlæse siden. Hjælper det ikke, så åbn siden i en anden browser."
+      turnstile_blocked: Menneske-tjekket kunne ikke indlæses. Det sker typisk, hvis en adblocker eller browseren blokerer challenges.cloudflare.com. Slå blokeringen fra, eller åbn siden i en anden browser, og prøv igen.
+      turnstile_silent: Menneske-tjekket svarer ikke. Prøv at genindlæse siden, eller åbn den i en anden browser.
+      turnstile_rejected: Menneske-tjekket blev ikke godkendt. Prøv igen.
+      try_again: Prøv igen
     verify_email:
       title: Check din indbakke
-      we_sent_you_an_email_html: Vi har <em>%{at}</em> sendt dig en e-mail på <strong>%{email}</strong> med en kode. Indtast venligst koden herunder.
-      we_resent_you_an_email_html: Koden du skrev, var desværre forkert. Vi har <em>%{at}</em> sendt en ny mail til <strong>%{email}</strong> med en ny kode. Indtast venligst den nye kode herunder. Skriv gerne til <a href="mailto:support@promiseauthentication.org">support@promiseauthentication.org</a> hvis du ikke har modtaget mailen.
-      code: Kode fra e-mail (starter med "%{code_start}")
+      we_sent_you_an_email_html: Vi har sendt dig en e-mail på <strong>%{email}</strong>.
+      sent_html: Bekræftelsesmail sendt til <strong>%{email}</strong>.
+      to_continue: 'Vi har sendt dig en mail. For at komme videre:'
+      method_link: Tryk på knappen i mailen
+      or: eller
+      cant_find: Jeg kan ikke finde mailen
+      mail_sent_to: 'Mailen er sendt til:'
+      check_spam: Husk også at kigge i din spam-mappe.
+      mockup_from: 'Fra:'
+      mockup_subject: 'Emne:'
+      mockup_inbox: Indbakke
+      we_resent_you_an_email_html: Koden du skrev, var desværre forkert. Vi har <em>%{at}</em> sendt en ny mail til <strong>%{email}</strong> med et nyt link og en ny kode. Tryk på linket i den nyeste e-mail, eller indtast den nye kode herunder. Skriv gerne til <a href="mailto:support@promiseauthentication.org">support@promiseauthentication.org</a> hvis du ikke har modtaget mailen.
+      code: Indtast koden fra mailen her
+      code_starts_with: Den starter med "%{code_start}".
+      how_to_find_code: Sådan finder du koden
+      how_to_find_link: Sådan finder du knappen
+      replay: Se igen
       help: Koden du skal taste starter med "%{code_start}" og består af i alt %{code_length} bogstaver eller tal.
       caps_or_not: Vi gør ikke forskel på store og små bogtaver.
       send_new_code: Send ny kode
       go_on: Videre
       going_html: 'Verificerer&hellip;'
       cancel: Tilbage
+      bounce:
+        title_html: Mailen til <strong>%{email}</strong> kom ikke frem.
+        mailbox_not_found: Modtagerens mailserver melder, at adressen ikke findes. Tjek om den er stavet rigtigt.
+        mailbox_full: Postkassen er fuld, så mailserveren afviste mailen. Ryd op i postkassen og send igen, eller brug en anden adresse.
+        rejected: Modtagerens mailserver afviste mailen. Hvis adressen videresender til en anden postkasse, kan det være videresendelsen, der fejlede. Så ligger mailen muligvis stadig i den første postkasse.
+        other: Modtagerens mailserver meldte en fejl tilbage, så mailen blev ikke leveret.
+        use_another: Brug en anden e-mail
     create_password:
       title: Vælg password
-      create_account_html: Opret det password du vil bruge til at logge ind med <span class="font-bold">%{email}</span> fremover.
+      email_verified: Din e-mail er bekræftet!
+      email_verified_email_html: Du har bekræftet, at <strong>%{email}</strong> er din.
+      create_account_html: Vælg nu det password, du fremover vil logge ind med.
       new_password: Password
       confirm_password: Gentag password
       password_error:
         blank: Udfyld venligst password.
         not_matching: Password matcher ikke.
-      go_on: Log ind
-      going_html: 'Logger ind&hellip;'
+      go_on: Gem password
+      going_html: 'Gemmer&hellip;'
       we_save_no_data_html: Dit password bliver <em class="whitespace-nowrap">ikke gemt</em> i et læsbart format.
       remember_me: Husk mig
       cancel: Tilbage
       no_sharing_html: <strong>Ingen personlig data vil blive delt med %{relying_party_name}</strong>. Heller ikke din e-mail. De vil udelukkende få et unikt ID som identificerer dig.
   authentication:
+    logged_out:
+      header: Du er logget ud
+      continue_to_html: Du er på vej til %{destination}. Fortsæt kun, hvis det er dér, du ville hen.
+      continue: Fortsæt
+      sign_in_again: Log ind igen
     verify_password:
       login: Log ind
       login_at_html: Log ind på <span class="whitespace-nowrap">%{name}</span>
+      welcome_back: Velkommen tilbage
+      welcome_back_email_html: <strong>%{email}</strong> er allerede oprettet.
       enter_credentials_html: Angiv det password du oprettede til <strong>%{email}</strong> på Promise.
       redirect_to_dashboard: Du vil blive sendt videre til dit overblik.
       we_save_no_data_html: Dit e-mail bliver <em class="whitespace-nowrap">ikke gemt</em> i et læsbart format.
@@ -115,15 +159,19 @@ da:
       go_on: Videre
       confirming_html: 'Bekræfter e-mail&hellip;'
     confirm:
+      account_created: Du er færdig med oprettelsen!
       sign_in_on_html: "Gå til <strong>%{relying_party_name}</strong>"
       you_are_html: Du er logget ind som <strong>%{email}</strong>.
       go_to_html: "Videre til <strong>%{relying_party_name}</strong>"
       create_account_html: "Opret ny identitet på <strong>%{relying_party_name}</strong>"
+      app_did_not_open_html: Åbnede <strong>%{relying_party_name}</strong>-appen ikke?
+      app_did_not_open_help_html: "Tryk på knappen igen for at prøve igen. Ligger appen på en anden enhed, så åbn %{relying_party_name}-appen dér og log ind med din e-mail og dit password."
       not_you_html: Er <strong>%{email}</strong> ikke dig?
       logout: Log ud
       no_sharing_html: <strong>Ingen personlig data vil blive delt med %{relying_party_name}</strong>. Heller ikke din e-mail. De vil udelukkende få et unikt ID som identificerer dig.
       no_id_yet: Dit unikke ID til %{relying_party_name} er ikke genereret endnu
       your_id: Dit unikke ID hos %{relying_party_name} er %{id}
+      relying_party_unreachable: Vi kunne ikke få kontakt til %{relying_party_name}. Prøv igen om et øjeblik.
     authenticate:
       password_not_correct: 'Forkert password. Prøv igen'
       confirmation_not_matching: "Du har ikke skrevet den samme mail to gange. Prøv igen."
@@ -163,6 +211,11 @@ da:
       header: ✅
       description: Du vil modtage en e-mail, som du kan bruge til at nulstille dit password.
       back: Tilbage
+  rate_limits:
+    show:
+      header: Lige et øjeblik
+      description: Vi har modtaget mange forsøg på kort tid, så vi holder en lille pause for at passe på din konto. Vent et par minutter, og prøv igen.
+      back: Tilbage
   recoveries:
     index:
       header: Nulstil password
@@ -171,10 +224,15 @@ da:
       go_on: Videre
   email_verification_mailer:
     verify_email:
-      subject: "%{relying_party} - Din kode: %{code}"
-      explain_with_relying_party: "Du er igang med at logge ind på %{client}, som bruger Promise til at logge ind. Du skal bruge koden herunder til at bekræfte din e-mail overfor Promise."
-      explain_without_relying_party: For at kunne oprette din konto på Promise, skal du bekræfte din e-mail. Du skal bruge koden til at bekræfte din e-mail.
+      subject: "Bekræft din e-mail"
+      explain_with_relying_party: "Du er ved at logge ind på %{client}, som bruger Promise. For at fortsætte skal du bekræfte din e-mail."
+      explain_without_relying_party: For at oprette din konto på Promise skal du bekræfte din e-mail.
       code: "Din kode:"
+      magic_link_button: "Bekræft e-mail og fortsæt"
+      magic_link_button_with_client: "Bekræft e-mail og fortsæt til %{client}"
+      magic_link_intro: "Bekræft din e-mail og fortsæt ved at klikke på linket herunder:"
+      or: eller
+      magic_link_or_code: "Vil du fortsætte, der hvor du slap? Så indtast denne kode dér i stedet:"
       what_is_promise:
         title: Hvad er Promise?
         body: "Promise er en login-løsning, som gør det muligt at logge ind på forskellige applikationer uden at skulle oprette en konto hos hver enkelt. Du kan på sigt bruge din Promise-konto til at logge ind på mange forskellige tjenester."

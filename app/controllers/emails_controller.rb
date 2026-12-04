@@ -3,6 +3,15 @@ class EmailsController < ApplicationController
 
   layout 'authentication'
 
+  # Changing e-mail sends a code mail (create without a code) and checks
+  # the code (create with one, verify). Same reasoning and limits as the
+  # code step of registration, keyed by the new address.
+  limit_requests 'ip', to: 30, within: 15.minutes, only: %i[create verify], if: :post_request?
+  limit_requests 'email', to: 15, within: 15.minutes, only: %i[create verify], if: :post_request?,
+                          by: -> { rate_limit_email_key(params[:email]) }
+  limit_requests 'email_daily', to: 50, within: 1.day, only: %i[create verify], if: :post_request?,
+                                by: -> { rate_limit_email_key(params[:email]) }
+
   def verify
     @code = email_verifier.verifier
 
@@ -17,12 +26,15 @@ class EmailsController < ApplicationController
       # If the code is valid, redirect to the passwords page
       flash[:slide_class] = 'a-slide-in-from-right'
       redirect_to create_password_registrations_path(registration_configuration)
-    else
+    elsif email_verifier.can_resend?
       # If the code is invalid, we send the mail, with a new code
       email_verifier.generate_and_send_verification_code!(old_code: @code.code)
       @code = email_verifier.verifier
       flash.now[:resent_code] = true
-      render action: :verify_email
+      render action: :verify
+    else
+      flash.now[:error] = I18n.t('too_many_codes_sent')
+      render action: :verify
     end
   end
 
