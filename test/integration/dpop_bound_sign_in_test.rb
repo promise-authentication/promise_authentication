@@ -17,12 +17,6 @@ class DpopBoundSignInTest < ActionDispatch::IntegrationTest
     Authentication::Services::Authenticate.new(email: EMAIL, password: PASSWORD).register!
     @device_key = new_device_key
     @attacker_key = new_device_key
-    @original_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-  end
-
-  teardown do
-    Rails.cache = @original_cache
   end
 
   # Signs in at the password form, as the app's browser does, and returns

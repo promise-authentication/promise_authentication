@@ -9,12 +9,6 @@ class Oauth2::TokenControllerTest < ActionDispatch::IntegrationTest
     stub_relying_party
     @device_key = new_device_key
     @id_token = issue_id_token
-    @original_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-  end
-
-  teardown do
-    Rails.cache = @original_cache
   end
 
   test 'exchanges an id_token for a DPoP-bound access token' do
@@ -154,6 +148,78 @@ class Oauth2::TokenControllerTest < ActionDispatch::IntegrationTest
 
     exchange(@id_token, audience: KMS, dpop: proof)
     assert_exchange_refused 'invalid_dpop_proof'
+  end
+
+  test 'a replayed proof is refused by another process too: the record is in the database' do
+    proof = dpop_proof
+    exchange(@id_token, audience: API, dpop: proof)
+    assert_response :success
+
+    jti = JWT.decode(proof, nil, false).first['jti']
+    assert Oauth2::SingleUse.exists?(key_digest: Oauth2::SingleUse.digest("dpop-proof:#{jti}"))
+  end
+
+  test 'a refused request does not use its proof up' do
+    proof = dpop_proof
+    exchange(@id_token, audience: 'https://other.example.com', dpop: proof)
+    assert_exchange_refused 'invalid_target'
+
+    exchange(@id_token, dpop: proof)
+    assert_response :success
+  end
+
+  test 'nobody writes replay records without a valid id_token and its key' do
+    exchange(promise_signed(id_token_claims))
+    exchange(@id_token, dpop: dpop_proof(new_device_key))
+    exchange('not-a-jwt')
+
+    assert_equal 0, Oauth2::SingleUse.count
+  end
+
+  test 'accepts a proof for the endpoint at the public address of Promise' do
+    exchange(@id_token, dpop: dpop_proof(htu: 'https://promiseauthentication.org/oauth2/token'))
+
+    assert_response :success
+  end
+
+  # In production the request's own URL follows the Host header (and
+  # X-Forwarded-Host), which the caller chooses.
+  test 'in production a proof for another host is refused, whatever host the request names' do
+    Rails.stub :env, ActiveSupport::EnvironmentInquirer.new('production') do
+      exchange(@id_token, dpop: dpop_proof(htu: TOKEN_URL))
+      assert_exchange_refused 'invalid_dpop_proof'
+
+      exchange(@id_token, dpop: dpop_proof(htu: 'https://promiseauthentication.org/oauth2/token'))
+      assert_response :success
+    end
+  end
+
+  test 'a proof with a private key in its header is refused' do
+    private_jwk = public_jwk(@device_key).merge('d' => Base64.urlsafe_encode64(@device_key.private_key.to_s(2), padding: false))
+
+    exchange(@id_token, dpop: dpop_proof(jwk: private_jwk))
+
+    assert_exchange_refused 'invalid_dpop_proof'
+  end
+
+  test 'two DPoP headers are refused' do
+    exchange(@id_token, dpop: "#{dpop_proof}, #{dpop_proof}")
+
+    assert_exchange_refused 'invalid_dpop_proof'
+  end
+
+  test 'requests from one address are limited' do
+    60.times { exchange('not-a-jwt') }
+    assert_exchange_refused
+
+    exchange(@id_token)
+    assert_response :too_many_requests
+    assert_equal '60', response.headers['Retry-After']
+
+    travel 1.minute + 1.second do
+      exchange(@id_token)
+      assert_response :success
+    end
   end
 
   test 'a request refused for its proof does not use the exchange up' do

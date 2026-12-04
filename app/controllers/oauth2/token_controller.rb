@@ -2,6 +2,11 @@ class Oauth2::TokenController < ApplicationController
   skip_before_action :verify_authenticity_token, only: [:exchange, :preflight]
   before_action :set_cors_headers, only: [:exchange, :preflight]
 
+  # A sign-in makes two exchanges (one per audience). Refused requests cost
+  # a signature check each; this keeps one address from sending them by
+  # the thousand.
+  limit_requests 'ip', to: 60, within: 1.minute, only: :exchange, page: false
+
   GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:token-exchange'.freeze
   ID_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:id_token'.freeze
   ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token'.freeze
@@ -32,7 +37,7 @@ class Oauth2::TokenController < ApplicationController
     proof = Dpop::Proof.verify!(
       request.headers['DPoP'],
       http_method: request.method,
-      http_url: request.url
+      http_url: token_endpoint_urls
     )
     unless grant.bound_to?(proof.jkt)
       return render_error('invalid_dpop_proof', 'not the key the sign-in was started with', status: :bad_request)
@@ -46,8 +51,9 @@ class Oauth2::TokenController < ApplicationController
       return render_error('invalid_target', 'audience is not registered for the relying party', status: :bad_request)
     end
 
-    # Last, so a request that fails any check above does not use the
-    # exchange up.
+    # Last, so a request that fails any check above uses nothing up, and
+    # only a caller who holds both the id_token and its key writes rows.
+    proof.claim!
     unless Oauth2::SingleUse.claim!("exchange:#{subject.jti}:#{params[:audience]}", expires_at: grant.expires_at)
       Rails.logger.warn 'Token exchange refused: id_token already exchanged for this audience'
       return render_invalid_grant
@@ -96,6 +102,17 @@ class Oauth2::TokenController < ApplicationController
     return 'audience is required' unless params[:audience].is_a?(String) && params[:audience].present?
 
     nil
+  end
+
+  # The URL a proof must name in `htu`: this endpoint at Promise's public
+  # address. Not the URL of the request, which follows whatever `Host` or
+  # `X-Forwarded-Host` the caller sends: a proof made for another host must
+  # not count here. Outside production the request's own URL is accepted
+  # too (localhost ports, docker network names).
+  def token_endpoint_urls
+    urls = ["#{Authentication::IdToken.issuer.chomp('/')}#{request.path}"]
+    urls << request.url unless Rails.env.production?
+    urls
   end
 
   # One answer for every reason a subject token is refused: the caller

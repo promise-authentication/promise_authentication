@@ -12,12 +12,6 @@ class TokenExchangeAttacksTest < ActionDispatch::IntegrationTest
     stub_relying_party
     @device_key = new_device_key
     @attacker_key = new_device_key
-    @original_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-  end
-
-  teardown do
-    Rails.cache = @original_cache
   end
 
   # C3.1: an id_token was a reusable master credential.
