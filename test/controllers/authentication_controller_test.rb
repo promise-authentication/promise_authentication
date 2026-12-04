@@ -322,6 +322,22 @@ class AuthenticationControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'go_to records that the id_token may be exchanged' do
+    Trust::Certificate.generate_key_pair!
+    Authentication::Services::Authenticate.new(email: 'hello@world.com', password: 'secr2t').register!
+    post authenticate_url, params: { email: 'hello@world.com', password: 'secr2t' }
+
+    Authentication::RelyingParty.stub :fetch, nil do
+      post go_to_url, params: { client_id: 'example.com', redirect_uri: 'https://example.com/hello' }
+    end
+
+    id_token = Rack::Utils.parse_query(URI.parse(response.redirect_url).query)['id_token']
+    payload, = JWT.decode(id_token, nil, false)
+    grant = Oauth2::IdTokenGrant.find_unexpired(payload['jti'])
+
+    assert_equal 'example.com', grant.relying_party_id
+  end
+
   test 'go_to relying party' do
     Trust::Certificate.generate_key_pair!
 

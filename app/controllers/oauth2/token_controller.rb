@@ -5,18 +5,24 @@ class Oauth2::TokenController < ApplicationController
   GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:token-exchange'.freeze
   ID_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:id_token'.freeze
   ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token'.freeze
-  ISSUER = ENV.fetch('PROMISE_ISSUER', 'https://promiseauthentication.org').freeze
-  ACCESS_TOKEN_TTL = 120
 
   def preflight
     head :no_content
   end
 
+  # RFC 8693 token exchange: the id_token of a sign-in for a short-lived
+  # access token for one audience, bound to the caller's DPoP key.
+  #
+  # The subject token must be an id_token Promise issued at a sign-in
+  # (Oauth2::SubjectToken, Oauth2::IdTokenGrant) and can be exchanged once
+  # per audience. Promise's own access tokens are never a subject token, so
+  # a party that receives one cannot swap it for another audience.
   def exchange
-    return render_error('invalid_request', 'unsupported grant_type', status: :bad_request) unless params[:grant_type] == GRANT_TYPE
-    return render_error('invalid_request', 'unsupported subject_token_type', status: :bad_request) unless params[:subject_token_type] == ID_TOKEN_TYPE
-    return render_error('invalid_request', 'subject_token is required', status: :bad_request) if params[:subject_token].blank?
-    return render_error('invalid_request', 'audience is required', status: :bad_request) if params[:audience].blank?
+    return if invalid_request?
+
+    subject = Oauth2::SubjectToken.verify!(params[:subject_token])
+    grant = Oauth2::IdTokenGrant.find_unexpired(subject.jti)
+    return render_invalid_grant unless grant && grant.relying_party_id == subject.aud
 
     proof = Dpop::Proof.verify!(
       request.headers['DPoP'],
@@ -24,40 +30,57 @@ class Oauth2::TokenController < ApplicationController
       http_url: request.url
     )
 
-    subject = Authentication::IdToken.parse(params[:subject_token])
+    # Last, so a request that fails any check above does not use the
+    # exchange up.
+    unless Oauth2::SingleUse.claim!("exchange:#{subject.jti}:#{params[:audience]}", expires_at: grant.expires_at)
+      Rails.logger.warn 'Token exchange refused: id_token already exchanged for this audience'
+      return render_invalid_grant
+    end
 
-    access_token = mint_access_token(sub: subject.sub, audience: params[:audience], jkt: proof.jkt)
+    access_token = Oauth2::AccessToken.issue(
+      sub: subject.sub,
+      audience: params[:audience],
+      jkt: proof.jkt,
+      client_id: grant.relying_party_id
+    )
 
     render json: {
       access_token: access_token,
       issued_token_type: ACCESS_TOKEN_TYPE,
       token_type: 'Bearer',
-      expires_in: ACCESS_TOKEN_TTL
+      expires_in: Oauth2::AccessToken::TTL
     }
   rescue Dpop::Proof::InvalidProof => e
     render_error('invalid_dpop_proof', e.message, status: :bad_request)
-  rescue JWT::DecodeError, JWT::VerificationError, JWT::ExpiredSignature
-    render_error('invalid_grant', 'subject_token is not valid', status: :bad_request)
+  rescue Oauth2::SubjectToken::Invalid
+    render_invalid_grant
   end
 
   private
 
-  def mint_access_token(sub:, audience:, jkt:)
-    cert = Trust::Certificate.current
-    kid = cert.public_key.to_jwk['kid']
-    now = Time.now.to_i
+  # Renders the error and answers true when the request is not a token
+  # exchange this endpoint serves.
+  def invalid_request?
+    description = invalid_request_description
+    render_error('invalid_request', description, status: :bad_request) if description
+    description.present?
+  end
 
-    payload = {
-      iss: ISSUER,
-      sub: sub,
-      aud: audience,
-      iat: now,
-      exp: now + ACCESS_TOKEN_TTL,
-      jti: SecureRandom.uuid,
-      cnf: { jkt: jkt }
-    }
+  def invalid_request_description
+    return 'unsupported grant_type' unless params[:grant_type] == GRANT_TYPE
+    return 'unsupported subject_token_type' unless params[:subject_token_type] == ID_TOKEN_TYPE
+    return 'unsupported requested_token_type' unless [nil, ACCESS_TOKEN_TYPE].include?(params[:requested_token_type])
+    return 'actor_token is not supported' if params.key?(:actor_token)
+    return 'subject_token is required' unless params[:subject_token].is_a?(String) && params[:subject_token].present?
+    return 'audience is required' unless params[:audience].is_a?(String) && params[:audience].present?
 
-    JWT.encode(payload, cert.private_key, 'ES512', kid: kid)
+    nil
+  end
+
+  # One answer for every reason a subject token is refused: the caller
+  # learns nothing about which check failed.
+  def render_invalid_grant
+    render_error('invalid_grant', 'subject_token is not valid', status: :bad_request)
   end
 
   def render_error(code, description, status:)

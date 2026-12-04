@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_30_140000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_04_100000) do
   create_table "ahoy_events", force: :cascade do |t|
     t.integer "visit_id"
     t.integer "user_id"
@@ -156,6 +156,23 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_30_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["hashed_email"], name: "index_magic_links_on_hashed_email"
+  end
+
+  create_table "oauth2_id_token_grants", force: :cascade do |t|
+    t.string "jti_digest", null: false
+    t.string "relying_party_id", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["expires_at"], name: "index_oauth2_id_token_grants_on_expires_at"
+    t.index ["jti_digest"], name: "index_oauth2_id_token_grants_on_jti_digest", unique: true
+  end
+
+  create_table "oauth2_single_uses", force: :cascade do |t|
+    t.string "key_digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["expires_at"], name: "index_oauth2_single_uses_on_expires_at"
+    t.index ["key_digest"], name: "index_oauth2_single_uses_on_key_digest", unique: true
   end
 
   create_table "statistics_sign_in_events", force: :cascade do |t|
