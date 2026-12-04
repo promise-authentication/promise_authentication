@@ -47,6 +47,15 @@ class TasksTest < ActiveSupport::TestCase
     end
   end
 
+  test 'oauth2:sweep deletes expired token exchange records' do
+    Oauth2::IdTokenGrant.create!(jti_digest: 'old', relying_party_id: 'example.com', dpop_jkt: 'a', expires_at: 1.minute.ago)
+    Oauth2::IdTokenGrant.create!(jti_digest: 'new', relying_party_id: 'example.com', dpop_jkt: 'a', expires_at: 1.minute.from_now)
+    Oauth2::SingleUse.create!(key_digest: 'old', expires_at: 1.minute.ago)
+
+    assert_output("1 expired id_token grants and 1 expired single-use claims deleted\n") { run_task('oauth2:sweep') }
+    assert_equal ['new'], Oauth2::IdTokenGrant.pluck(:jti_digest)
+  end
+
   test 'trust:roll_certificates rotates the certificates' do
     rotated = false
     Trust::Certificate.stub :rotate!, -> { rotated = true } do

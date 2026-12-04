@@ -16,6 +16,10 @@
 # the sign-in statistics (which hold the `jti`) by someone reading the
 # database. Rows are deleted once expired: every new grant sweeps.
 class Oauth2::IdTokenGrant < ApplicationRecord
+  # Keeps the thumbprint out of #inspect, and with it out of logs and
+  # error reports that print a record.
+  self.filter_attributes = [:dpop_jkt]
+
   scope :unexpired, -> { where('expires_at > ?', Time.current) }
   scope :expired, -> { where('expires_at <= ?', Time.current) }
 
