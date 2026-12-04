@@ -10,14 +10,23 @@ class Authentication::RelyingParty
 
   attr_accessor :id, :name, :logo_url, :locale, :allowed_redirect_domain_names, :allowed_redirect_uris,
                 :admin_user_ids, :legacy_account_authentication_url, :legacy_account_forgot_password_url,
-                :well_known_unavailable
+                :resource_audiences, :well_known_unavailable
+
+  # What a party's promise.json may set. Any other key is ignored: a party
+  # that adds one (for a newer Promise, or for itself) must not break its
+  # own sign-in.
+  WELL_KNOWN_KEYS = %w[
+    name logo_url locale allowed_redirect_domain_names allowed_redirect_uris admin_user_ids
+    legacy_account_authentication_url legacy_account_forgot_password_url resource_audiences
+  ].freeze
 
   validates :legacy_account_authentication_url, format: { with: /\Ahttps/ }, allow_nil: true
 
   def self.find(id)
     return nil if id.blank?
 
-    new(well_knowns(well_known_url(id)).merge({ id: id }))
+    config = well_knowns(well_known_url(id))
+    new(config.slice(*WELL_KNOWN_KEYS, :well_known_unavailable).merge({ id: id }))
   end
 
   def self.well_known_url(id)
@@ -196,6 +205,26 @@ class Authentication::RelyingParty
   # adding the non-breaking spaces.
   def name_html
     ERB::Util.html_escape(name).gsub(' ', '&nbsp;').html_safe
+  end
+
+  # May a token exchange (/oauth2/token) for a sign-in at this party name
+  # `audience`? Only a resource server the party has registered in its
+  # promise.json (`resource_audiences`), and only one on its own domain:
+  #
+  # - listed, so the exchange cannot produce a token for whatever a caller
+  #   asks for;
+  # - an https URL on the party's domain or a subdomain, so a party cannot
+  #   register somebody else's resource server and present its own users
+  #   there, and so the audience can never be a relying party id (the `aud`
+  #   of an id_token): an exchanged token can never pass for an id_token.
+  def allowed_resource_audience?(audience)
+    return false unless Array(@resource_audiences).include?(audience)
+
+    uri = URI.parse(audience)
+    host = uri.host.to_s.downcase
+    uri.scheme == 'https' && (host == id.downcase || host.end_with?(".#{id.downcase}"))
+  rescue URI::InvalidURIError
+    false
   end
 
   def default_redirect_uri

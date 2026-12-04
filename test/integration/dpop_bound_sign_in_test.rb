@@ -13,6 +13,7 @@ class DpopBoundSignInTest < ActionDispatch::IntegrationTest
 
   setup do
     Trust::Certificate.rotate!
+    stub_relying_party
     Authentication::Services::Authenticate.new(email: EMAIL, password: PASSWORD).register!
     @device_key = new_device_key
     @attacker_key = new_device_key

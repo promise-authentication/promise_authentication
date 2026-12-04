@@ -17,7 +17,10 @@ class Oauth2::TokenController < ApplicationController
   # (Oauth2::SubjectToken, Oauth2::IdTokenGrant) and can be exchanged once
   # per audience, with a proof by the device key that sign-in named in
   # `dpop_jkt`: the access token is bound to the key the person signed in
-  # with, never to whatever key the caller of this endpoint brings. Promise's own access tokens are never a subject token, so
+  # with, never to whatever key the caller of this endpoint brings.
+  #
+  # The audience must be a resource server the relying party of the sign-in
+  # has registered (Authentication::RelyingParty#allowed_resource_audience?). Promise's own access tokens are never a subject token, so
   # a party that receives one cannot swap it for another audience.
   def exchange
     return if invalid_request?
@@ -33,6 +36,14 @@ class Oauth2::TokenController < ApplicationController
     )
     unless grant.bound_to?(proof.jkt)
       return render_error('invalid_dpop_proof', 'not the key the sign-in was started with', status: :bad_request)
+    end
+
+    relying_party = Authentication::RelyingParty.find(grant.relying_party_id)
+    if relying_party.well_known_unavailable
+      return render_error('temporarily_unavailable', 'the relying party could not be reached', status: :service_unavailable)
+    end
+    unless relying_party.allowed_resource_audience?(params[:audience])
+      return render_error('invalid_target', 'audience is not registered for the relying party', status: :bad_request)
     end
 
     # Last, so a request that fails any check above does not use the

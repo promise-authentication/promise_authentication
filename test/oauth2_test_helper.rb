@@ -8,6 +8,12 @@ module Oauth2TestHelper
   API = 'https://api.example.com'.freeze
   KMS = 'https://kms.example.com'.freeze
 
+  # What the relying party publishes at /.well-known/promise.json.
+  def stub_relying_party(id = 'example.com', resource_audiences: [API, KMS], **config)
+    stub_request(:get, "https://#{id}/.well-known/promise.json")
+      .to_return(status: 200, body: config.merge(resource_audiences: resource_audiences).compact.to_json)
+  end
+
   def new_device_key
     OpenSSL::PKey::EC.generate('prime256v1')
   end
@@ -78,8 +84,8 @@ module Oauth2TestHelper
     JSON.parse(response.body)
   end
 
-  def assert_exchange_refused(error = 'invalid_grant')
-    assert_response :bad_request
+  def assert_exchange_refused(error = 'invalid_grant', status: :bad_request)
+    assert_response status
     assert_equal error, response_json['error']
     assert_nil response_json['access_token']
   end

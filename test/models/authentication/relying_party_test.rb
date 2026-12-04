@@ -163,6 +163,47 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
     end
   end
 
+  test 'a key in the well-known that Promise does not know is ignored' do
+    stub_request(:get, 'https://newer.example/.well-known/promise.json')
+      .to_return(status: 200, body: { name: 'Newer', something_new: true, id: 'other.example' }.to_json)
+
+    relying_party = @described_class.find('newer.example')
+
+    assert_equal 'Newer', relying_party.name
+    assert_equal 'newer.example', relying_party.id
+  end
+
+  test 'an audience is allowed when it is registered and on the party\'s own domain' do
+    party = @described_class.new(
+      id: 'hello.world',
+      resource_audiences: %w[
+        https://api.hello.world https://hello.world https://API.Hello.World/v1
+        http://api.hello.world https://api.elsewhere.example https://evilhello.world
+        https://hello.world.evil.example hello.world https://hello.world@evil.example https://
+        api.hello.world
+      ] + ['https://bad host']
+    )
+
+    %w[https://api.hello.world https://hello.world https://API.Hello.World/v1].each do |audience|
+      assert party.allowed_resource_audience?(audience), audience
+    end
+    [
+      'http://api.hello.world', 'https://api.elsewhere.example', 'https://evilhello.world',
+      'https://hello.world.evil.example', 'hello.world', 'https://hello.world@evil.example', 'https://',
+      'api.hello.world', 'https://bad host'
+    ].each do |audience|
+      assert_not party.allowed_resource_audience?(audience), audience
+    end
+  end
+
+  test 'an audience that is not registered is not allowed' do
+    assert_not @relying_party.allowed_resource_audience?('https://api.hello.world')
+
+    @relying_party.resource_audiences = 'https://api.hello.world'
+    assert @relying_party.allowed_resource_audience?('https://api.hello.world')
+    assert_not @relying_party.allowed_resource_audience?('https://kms.hello.world')
+  end
+
   test 'a well-known that is not JSON counts as an empty config' do
     stub_request(:get, 'https://garbled.example/.well-known/promise.json')
       .to_return(status: 200, body: '<html>not json</html>')

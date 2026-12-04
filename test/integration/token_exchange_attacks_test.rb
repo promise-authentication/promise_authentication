@@ -9,6 +9,7 @@ class TokenExchangeAttacksTest < ActionDispatch::IntegrationTest
 
   setup do
     Trust::Certificate.rotate!
+    stub_relying_party
     @device_key = new_device_key
     @attacker_key = new_device_key
     @original_cache = Rails.cache
@@ -190,5 +191,72 @@ class TokenExchangeAttacksTest < ActionDispatch::IntegrationTest
     used = response_json
 
     assert_equal unknown, used
+  end
+
+  # C3.2: the audience was free text. `audience=<relying party id>` gave a
+  # token with the `aud` of an id_token and a fresh `jti`, which a relying
+  # party's id_token verifier accepts: the one-time use of an id_token at
+  # the relying party (its `jti`) was bypassed.
+  test 'the exchange cannot produce a token for the relying party id' do
+    exchange(issue_id_token, audience: 'example.com')
+
+    assert_exchange_refused 'invalid_target'
+  end
+
+  test 'not even when the relying party lists its own id as an audience' do
+    stub_relying_party(resource_audiences: ['example.com', 'https://example.com@evil.example', API])
+
+    ['example.com', 'https://example.com@evil.example'].each do |audience|
+      exchange(issue_id_token, audience: audience)
+      assert_exchange_refused 'invalid_target'
+    end
+  end
+
+  # A relying party verifies an id_token like this (mainframe's legacy
+  # sign-in: signature, `iss`, `aud` == its client id) and then burns its
+  # `jti`. Whatever the exchange hands out must fail that check, so the
+  # only token that opens a legacy session is the id_token itself, whose
+  # `jti` the relying party sees once.
+  test 'nothing the exchange hands out passes for an id_token at the relying party' do
+    legacy_accepts = lambda do |token|
+      claims, = JWT.decode(token, Trust::Certificate.current.public_key, true,
+                           algorithm: 'ES512', iss: ISSUER, verify_iss: true, aud: 'example.com', verify_aud: true)
+      claims['jti']
+    rescue JWT::DecodeError
+      nil
+    end
+    id_token = issue_id_token
+    id_token_jti = JWT.decode(id_token, nil, false).first['jti']
+
+    assert_equal id_token_jti, legacy_accepts.(id_token), 'the id_token itself still signs in the legacy way'
+
+    [API, KMS].each do |audience|
+      exchange(id_token, audience: audience)
+      assert_response :success
+      assert_nil legacy_accepts.(response_json['access_token'])
+      assert_not_equal id_token_jti, decoded_access_token.first['jti']
+    end
+
+    assert_equal id_token_jti, legacy_accepts.(id_token), 'and it still carries the one jti the relying party burns'
+  end
+
+  # C3.4: any relying party's id_token could be exchanged for any audience.
+  test 'a relying party cannot register a resource server outside its own domain' do
+    stub_relying_party('evil.example', resource_audiences: [API, 'https://api.evil.example'])
+    id_token = issue_id_token(aud: 'evil.example')
+
+    exchange(id_token, audience: API)
+    assert_exchange_refused 'invalid_target'
+
+    exchange(id_token, audience: 'https://api.evil.example')
+    assert_response :success
+    assert_equal 'evil.example', decoded_access_token.first['client_id']
+  end
+
+  test 'a relying party that registers no audiences gets no access tokens' do
+    stub_relying_party(resource_audiences: nil)
+
+    exchange(issue_id_token)
+    assert_exchange_refused 'invalid_target'
   end
 end

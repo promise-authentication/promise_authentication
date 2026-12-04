@@ -6,6 +6,7 @@ class Oauth2::TokenControllerTest < ActionDispatch::IntegrationTest
 
   setup do
     Trust::Certificate.rotate!
+    stub_relying_party
     @device_key = new_device_key
     @id_token = issue_id_token
     @original_cache = Rails.cache
@@ -156,6 +157,32 @@ class Oauth2::TokenControllerTest < ActionDispatch::IntegrationTest
     exchange(@id_token, dpop: dpop_proof(htm: 'GET'))
     assert_exchange_refused 'invalid_dpop_proof'
 
+    exchange(@id_token)
+    assert_response :success
+  end
+
+  test 'refuses an audience the relying party has not registered' do
+    exchange(@id_token, audience: 'https://other.example.com')
+
+    assert_exchange_refused 'invalid_target'
+  end
+
+  test 'a refused audience does not use the exchange up' do
+    exchange(@id_token, audience: 'https://other.example.com')
+    assert_exchange_refused 'invalid_target'
+
+    exchange(@id_token, audience: API)
+    assert_response :success
+  end
+
+  test 'answers 503 while the relying party cannot be reached' do
+    stub_request(:get, 'https://example.com/.well-known/promise.json').to_return(status: 503)
+
+    exchange(@id_token)
+
+    assert_exchange_refused 'temporarily_unavailable', status: :service_unavailable
+
+    stub_relying_party
     exchange(@id_token)
     assert_response :success
   end
