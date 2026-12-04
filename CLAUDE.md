@@ -100,6 +100,47 @@ Known noise: `/about/open` prints the port (`localhost:4001` vs `4002`), and
 `verify_human` differs run to run even against the same server (Turnstile loads
 async). Shoot the same server twice to tell noise from change.
 
+## Token exchange (`/oauth2/token`, DPoP)
+
+RFC 8693 exchange of the id_token of a sign-in for a 120-second access token for
+one resource server, bound to the app's device key (RFC 9449, `cnf.jkt`). Promise
+issues no refresh tokens. The rules, each with attack tests in
+`test/integration/token_exchange_attacks_test.rb`:
+
+- **Sign-in names the key.** The client adds `dpop_jkt=<RFC 7638 SHA-256 thumbprint>`
+  to the login URL (`/a/<client_id>?...&dpop_jkt=...`, RFC 9449 §10). It travels
+  with `login_configuration` and is stored with the id_token's grant
+  (`Oauth2::IdTokenGrant`). No `dpop_jkt`, no grant: that id_token works at the
+  relying party as always and cannot be exchanged. The id_token itself is unchanged.
+- **Subject token = that id_token only** (`Oauth2::SubjectToken`): a grant must
+  exist, no `typ` other than an id_token's, no `cnf`, `exp` required. Promise's own
+  access tokens (`typ: at+jwt`) are never a subject token.
+- **Proof by the key of the sign-in**, `htu` = `PROMISE_ISSUER` + `/oauth2/token`
+  (outside production the request's own URL too).
+- **Audience**: listed in the party's promise.json as `resource_audiences` *and* an
+  `https` URL on the party's own domain or a subdomain. Never a relying party id.
+- **Once per id_token and audience**, and each proof once (`Oauth2::SingleUse`,
+  unique index in the database, shared by all dynos).
+- Answer: `token_type: "DPoP"`. Errors: `invalid_request`, `invalid_grant` (one
+  text for every reason), `invalid_dpop_proof`, `invalid_target`, 503
+  `temporarily_unavailable` (promise.json unreachable), 429.
+
+Deploy order when a relying party starts using it: **Promise first, then the
+party's promise.json.** Promise before 2026-12-04 raised on any promise.json key
+it did not know, so adding `resource_audiences` while an old Promise is live
+breaks every sign-in at that party. (Since then unknown keys are ignored.)
+
+What is kept, and for how long: `oauth2_id_token_grants` (digest of the `jti`,
+relying party id, the thumbprint) and `oauth2_single_uses` (digests) live as long
+as the id_token (10 min) resp. a proof (2 min); every new row sweeps the expired
+ones, `rake oauth2:sweep` does the same from the shell. The thumbprint identifies
+a device: it is filtered from request logs (`:jkt` in `filter_parameters`), from
+Airbrake (`/dpop/`, `/jkt/`), from `#inspect`, and stripped from Ahoy's
+`landing_page`/`referrer` (`config/initializers/ahoy.rb`);
+`test/integration/dpop_privacy_test.rb` pins this down. Not in our hands: Heroku's
+router logs the request path with its query, so `dpop_jkt` is in the router log
+line of the login request (like the client IP, see `scrub_request_logs.rb`).
+
 ## Rate limits
 
 - Declared per controller with `limit_requests` (`app/controllers/concerns/rate_limit_concern.rb`,
