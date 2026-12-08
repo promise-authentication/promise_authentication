@@ -12,6 +12,10 @@ class Authentication::IdToken
     Trust::Certificate.current
   end
 
+  def self.issuer
+    ENV.fetch('PROMISE_ISSUER', 'https://promiseauthentication.org')
+  end
+
   def to_s
     cert = self.class.current
     jwk = cert.public_key.to_jwk
@@ -32,7 +36,7 @@ class Authentication::IdToken
       jti: jti,
       sub: sub,
       aud: aud,
-      iss: 'https://promiseauthentication.org',
+      iss: self.class.issuer,
       iat: issued_at,
       exp: issued_at + LIFETIME.to_i,
       nonce: nonce

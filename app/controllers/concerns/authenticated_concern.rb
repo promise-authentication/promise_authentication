@@ -121,8 +121,11 @@ module AuthenticatedConcern
     cookies.delete :email
   end
 
+  # dpop_jkt: the thumbprint of the app's device key (RFC 9449 §10). Carried
+  # through the sign-in like the other parameters and stored with the
+  # id_token's exchange grant; see Oauth2::IdTokenGrant.
   def login_configuration
-    params.permit(:client_id, :redirect_uri, :nonce, :redirect_to, :prompt)
+    params.permit(:client_id, :redirect_uri, :nonce, :redirect_to, :prompt, :dpop_jkt)
   end
 
   def registration_configuration(*args)

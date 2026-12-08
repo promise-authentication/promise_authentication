@@ -141,7 +141,7 @@ class RegistrationsController < ApplicationController
       return redirect_to login_path
     end
 
-    configuration = payload.slice('email', 'client_id', 'redirect_uri', 'nonce', 'redirect_to', 'prompt')
+    configuration = payload.slice('email', 'client_id', 'redirect_uri', 'nonce', 'redirect_to', 'prompt', 'dpop_jkt')
 
     code = EmailVerificationCode.active_for_cleartext(payload['email'])
 

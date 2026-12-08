@@ -47,7 +47,9 @@ Airbrake.configure do |c|
   # Airbrake. By default, all "password" attributes will have their contents
   # replaced.
   # https://github.com/airbrake/airbrake-ruby#blocklist_keys
-  c.blocklist_keys = [/password/i, /authorization/i, /email/i, /email_verification_code/i, /redirect_uri/i, /nonce/i, /secret/i, /token/i, /_key/i, /crypt/i, /salt/i, /certificate/i, /otp/i, /ssn/i]
+  c.blocklist_keys = [/password/i, /authorization/i, /email/i, /email_verification_code/i, /redirect_uri/i, /nonce/i, /secret/i, /token/i, /_key/i, /crypt/i, /salt/i, /certificate/i, /otp/i, /ssn/i,
+                      # DPoP proofs (the `DPoP` request header) and device key thumbprints (`dpop_jkt`).
+                      /dpop/i, /jkt/i]
 
   # Alternatively, you can integrate with Rails' filter_parameters.
   # Read more: https://goo.gl/gqQ1xS
