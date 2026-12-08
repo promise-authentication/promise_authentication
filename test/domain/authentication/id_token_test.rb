@@ -19,6 +19,19 @@ class Authentication::IdTokenTest < ActiveSupport::TestCase
     assert_equal new_token.nonce, 'nonce'
   end
 
+  test 'is issued by production unless PROMISE_HOST says otherwise' do
+    assert_equal 'https://promiseauthentication.org', Authentication::IdToken.new(sub: 'hello').payload[:iss]
+  end
+
+  test 'is issued by the configured host, so staging tokens point at staging keys' do
+    original = Rails.configuration.x.promise_host
+    Rails.configuration.x.promise_host = 'beta.promiseauthentication.org'
+
+    assert_equal 'https://beta.promiseauthentication.org', Authentication::IdToken.new(sub: 'hello').payload[:iss]
+  ensure
+    Rails.configuration.x.promise_host = original
+  end
+
   test 'expires a fixed lifetime after it was issued' do
     freeze_time do
       payload = Authentication::IdToken.new(sub: 'hello').payload
