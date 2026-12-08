@@ -8,6 +8,14 @@ class AboutControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'Privacy Policy'
   end
 
+  test 'the organisation page lists the members of the association' do
+    get '/about/organisation'
+
+    assert_response :success
+    assert_select 'a[href="https://oase.app"]', 'Oase'
+    assert_select 'a[href="https://zensocial.app"]', 'Zen Social'
+  end
+
   test 'the comparison table lists every provider' do
     get '/about/comparison'
 
