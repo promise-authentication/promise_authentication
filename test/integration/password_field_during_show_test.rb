@@ -3,7 +3,10 @@ require 'test_helper'
 # The login and registration password pages open with a short CSS show
 # before the password form slides in. The field must be usable during
 # that show: already in the markup, focusable, and focused right away, so
-# typing can start before the form is in view.
+# typing can start before the form is in view. The focused field stays put
+# in its final place while its screen slides in (password managers draw
+# their icon and menu at the focused field), invisible only through the
+# screen's opacity.
 class PasswordFieldDuringShowTest < ActionDispatch::IntegrationTest
   FOCUS_NOW = "document.getElementById('password').focus({ preventScroll: true });".freeze
 
@@ -26,6 +29,15 @@ class PasswordFieldDuringShowTest < ActionDispatch::IntegrationTest
     assert focus_script, 'expected the password field to be focused right away'
     assert focus_script['nonce'].present?
     assert_no_match(/animationend/, response.body)
+
+    assert_select '.screen-password .password-field-wrapper.stay-put > input#password', 1
+    assert_select '.stay-put', 1
+    # The counter-slide must mirror the screen's slide exactly.
+    assert_includes response.body, '.screens.play .screen-password { animation: screen-in .5s ease-out 2.35s both; }'
+    assert_includes response.body, '.screens.play .stay-put { animation: stay-put .5s ease-out 2.35s backwards; }'
+    assert_includes response.body, 'from { transform: translateX(110%); opacity: 0; }'
+    assert_includes response.body, 'from { transform: translateX(-110cqw); pointer-events: none; }'
+    assert_match(/\.screens\.play \{[^}]*container-type: inline-size;/, response.body)
   end
 
   def assert_plain_autofocus_without_show
