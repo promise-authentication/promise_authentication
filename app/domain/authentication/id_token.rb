@@ -32,7 +32,7 @@ class Authentication::IdToken
       jti: jti,
       sub: sub,
       aud: aud,
-      iss: 'https://promiseauthentication.org',
+      iss: "https://#{Rails.configuration.x.promise_host}",
       iat: issued_at,
       exp: issued_at + LIFETIME.to_i,
       nonce: nonce

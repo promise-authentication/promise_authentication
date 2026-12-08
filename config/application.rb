@@ -20,8 +20,13 @@ module PromiseAuthentication
     # -- all .rb files in that directory are automatically loaded after loading
     # the framework and any gems in your application.
 
+    # The public host that links in mails and the id_token issuer point at.
+    # Staging (beta.promiseauthentication.org) sets PROMISE_HOST, so its mails
+    # and tokens never send anyone to production.
+    config.x.promise_host = ENV.fetch('PROMISE_HOST', 'promiseauthentication.org')
+
     config.action_mailer.default_url_options = {
-      host: 'promiseauthentication.org',
+      host: config.x.promise_host,
       protocol: 'https'
     }
   end
