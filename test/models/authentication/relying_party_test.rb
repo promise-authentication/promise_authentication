@@ -209,6 +209,13 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
     assert_equal "data:image/png;base64,#{Base64.strict_encode64(png)}", @relying_party.logo_data
   end
 
+  test 'logo data is nil when the logo host cannot be reached' do
+    stub_request(:head, 'https://hello.world/logo.png').to_timeout
+    @relying_party.logo_url = 'https://hello.world/logo.png'
+
+    assert_nil @relying_party.logo_data
+  end
+
   test 'logo data is nil without a logo url' do
     assert_nil @relying_party.logo_data
   end

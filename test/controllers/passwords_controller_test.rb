@@ -136,4 +136,17 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t('fill_email'), flash[:error]
     assert_no_emails
   end
+
+  test 'the login card fetches the party logo once, so a failed second fetch cannot break the page' do
+    relying_party = Authentication::RelyingParty.new(id: 'example.com', name: 'Example')
+    logos = ['data:image/png;base64,UE5H', nil]
+    relying_party.define_singleton_method(:logo_data) { logos.shift }
+
+    Authentication::RelyingParty.stub :find, relying_party do
+      get new_password_path(client_id: 'example.com')
+    end
+
+    assert_response :success
+    assert_select 'img[src="data:image/png;base64,UE5H"]'
+  end
 end
