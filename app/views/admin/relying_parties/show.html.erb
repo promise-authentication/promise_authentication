@@ -188,11 +188,11 @@
 </p>
 <pre><code><%= JSON.pretty_generate(admin_relying_party.well_knowns) %></code></pre>
 
-<% if admin_relying_party.logo_data.present? %>
+<% if (logo = admin_relying_party.logo_data).present? %>
   <p>
     Here's the logo that <%= admin_relying_party.name %> provided:
   </p>
-<%= image_tag(admin_relying_party.logo_data, alt: "#{admin_relying_party.name}", class: "w-20") %>
+<%= image_tag(logo, alt: "#{admin_relying_party.name}", class: "w-20") %>
 <% end %>
 
 <p>

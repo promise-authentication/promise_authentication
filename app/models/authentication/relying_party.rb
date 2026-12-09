@@ -114,6 +114,8 @@ class Authentication::RelyingParty
     return nil unless logo_url.present?
 
     head = self.class.head(logo_url)
+    return nil unless head
+
     size = head.headers['content-length'].to_i
     return nil if size.zero?
     return nil if size >= 1_048_576 # 1MB

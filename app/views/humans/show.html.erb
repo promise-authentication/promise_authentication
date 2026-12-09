@@ -27,8 +27,8 @@
           <% rp = Authentication::RelyingParty.find(client_id) %>
           <div class="border-b w-full">
             <%= link_to "https://#{client_id}", title: t('.go_to_rp', name: rp.name), class: "py-3 w-full hover:bg-gray-200 flex justify-center items-center", form_class: 'w-full' do %>
-              <% if rp.logo_data %>
-                <%= image_tag rp.logo_data, class: 'h-4 mr-2' %>
+              <% if (logo = rp.logo_data) %>
+                <%= image_tag logo, class: 'h-4 mr-2' %>
               <% end %>
               <span>
                 <%= rp.name %> &rarr;

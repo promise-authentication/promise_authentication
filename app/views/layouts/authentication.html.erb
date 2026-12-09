@@ -7,8 +7,9 @@
           <div class="absolute z-0 rounded-full sm:bg-white w-[80px] h-[80px] sm:-top-[40px] sm:border sm:shadow left-1/2 -translate-x-1/2">
           </div>
           <div class="absolute z-20 rounded-full sm:bg-white top-0 sm:-top-[39px] w-[78px] h-[78px] left-1/2 -translate-x-1/2 flex flex-row items-center justify-center">
-            <% if relying_party&.logo_data %>
-              <%= image_tag(relying_party.logo_data, class: 'w-10 h-10') %>
+            <%# One fetch: a second could fail where the first worked, and image_tag(nil) raises. %>
+            <% if (logo = relying_party.logo_data) %>
+              <%= image_tag(logo, class: 'w-10 h-10') %>
             <% end %>
           </div>
         <% end %>
