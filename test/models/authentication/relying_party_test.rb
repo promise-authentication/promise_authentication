@@ -220,11 +220,10 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
     assert_nil @relying_party.logo_data
   end
 
-  test 'logo data is nil for empty, huge or non-image logos' do
+  test 'logo data skips the download when the head says huge or not an image' do
     @relying_party.logo_url = 'https://hello.world/logo.png'
 
     [
-      { 'Content-Type' => 'image/png', 'Content-Length' => '0' },
       { 'Content-Type' => 'image/png', 'Content-Length' => 1_048_576.to_s },
       { 'Content-Type' => 'text/html', 'Content-Length' => '10' }
     ].each do |headers|
@@ -233,20 +232,41 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
     end
   end
 
-  test 'logo data is nil when the download does not match the head request' do
+  test 'logo data comes from the download even when a CDN edge serves a stale head' do
+    # Seen at BunnyCDN: one edge answered HEAD with the Content-Length of an
+    # old 404 page while GET returned the logo itself.
+    png = 'PNGDATA'
+    stub_request(:head, 'https://hello.world/logo.png')
+      .to_return(status: 200, headers: { 'Content-Type' => 'image/png', 'Content-Length' => '404' })
+    stub_request(:get, 'https://hello.world/logo.png')
+      .to_return(status: 200, body: png, headers: { 'Content-Type' => 'image/png', 'Content-Length' => '7' })
+    @relying_party.logo_url = 'https://hello.world/logo.png'
+
+    assert_equal "data:image/png;base64,#{Base64.strict_encode64(png)}", @relying_party.logo_data
+  end
+
+  test 'logo data is nil when the download is not a whole, small image' do
     @relying_party.logo_url = 'https://hello.world/logo.png'
     head = { 'Content-Type' => 'image/png', 'Content-Length' => '7' }
     stub_request(:head, 'https://hello.world/logo.png').to_return(status: 200, headers: head)
 
     [
       { status: 404, body: 'PNGDATA', headers: head },
-      { status: 200, body: 'PNGDATA', headers: head.merge('Content-Type' => 'image/gif') },
+      { status: 200, body: 'PNGDATA', headers: head.merge('Content-Type' => 'text/html') },
       { status: 200, body: 'PNGDATA', headers: head.merge('Content-Length' => '8') },
-      { status: 200, body: 'PNG', headers: head }
+      { status: 200, body: '', headers: head.merge('Content-Length' => '0') },
+      { status: 200, body: 'x' * 1_048_576, headers: { 'Content-Type' => 'image/png' } }
     ].each do |response|
       stub_request(:get, 'https://hello.world/logo.png').to_return(response)
-      assert_nil @relying_party.logo_data, response.inspect
+      assert_nil @relying_party.logo_data, response.except(:body).inspect
     end
+  end
+
+  test 'logo data is nil when the head has no content type' do
+    stub_request(:head, 'https://hello.world/logo.png').to_return(status: 200, headers: { 'Content-Length' => '7' })
+    @relying_party.logo_url = 'https://hello.world/logo.png'
+
+    assert_nil @relying_party.logo_data
   end
 
   test 'name html keeps the name on one line' do

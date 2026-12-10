@@ -110,28 +110,34 @@ class Authentication::RelyingParty
     nil
   end
 
+  MAX_LOGO_BYTES = 1_048_576 # 1MB
+
+  # The logo inlined as a data: URI, or nil. The HEAD request is only a cheap
+  # gate so we don't download something big or something that isn't an image;
+  # what we inline is decided by the GET itself. CDN edges can serve stale HEAD
+  # headers (BunnyCDN once answered with the length of an old 404 page), so
+  # the two responses are not required to agree.
   def logo_data
     return nil unless logo_url.present?
 
     head = self.class.head(logo_url)
     return nil unless head
-
-    size = head.headers['content-length'].to_i
-    return nil if size.zero?
-    return nil if size >= 1_048_576 # 1MB
-
-    mime = head.headers['content-type']
-    return nil unless mime.start_with?('image/')
+    return nil if head.headers['content-length'].to_i >= MAX_LOGO_BYTES
+    return nil unless head.headers['content-type'].to_s.start_with?('image/')
 
     response = self.class.fetch(logo_url)
+    return nil unless response&.status == 200
 
-    return nil if response&.status != 200
-    return nil if response&.headers&.[]('content-type') != mime
-    return nil if response&.headers&.[]('content-length').to_i != size
-    return nil if response&.body&.bytesize != size
+    mime = response.headers['content-type'].to_s
+    return nil unless mime.start_with?('image/')
 
-    base64 = Base64.strict_encode64(response.body)
-    "data:#{mime};base64,#{base64}"
+    body = response.body.to_s
+    return nil if body.empty? || body.bytesize >= MAX_LOGO_BYTES
+
+    length = response.headers['content-length']
+    return nil if length && length.to_i != body.bytesize
+
+    "data:#{mime};base64,#{Base64.strict_encode64(body)}"
   end
 
   def supports_legacy_accounts?
