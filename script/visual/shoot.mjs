@@ -13,7 +13,6 @@ const PUBLIC = [
   ['privacy', '/privacy'],
   ['about-motivation', '/about/motivation'],
   ['about-organisation', '/about/organisation'],
-  ['about-open', '/about/open'],
   ['about-pricing', '/about/pricing'],
   ['about-comparison', '/about/comparison'],
   ['login', '/login'],

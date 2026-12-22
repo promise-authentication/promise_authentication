@@ -96,8 +96,7 @@ run the base and the branch side by side and compare screenshots pixel by pixel.
    Desktop + mobile, public and signed-in pages, animations finished.
 5. `compare -metric AE before/x.png after/x.png diff.png` (ImageMagick) per file.
 
-Known noise: `/about/open` prints the port (`localhost:4001` vs `4002`), and
-`verify_human` differs run to run even against the same server (Turnstile loads
+Known noise: `verify_human` differs run to run even against the same server (Turnstile loads
 async). Shoot the same server twice to tell noise from change.
 
 ## Rate limits

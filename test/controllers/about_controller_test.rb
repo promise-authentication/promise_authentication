@@ -1,6 +1,12 @@
 require 'test_helper'
 
 class AboutControllerTest < ActionDispatch::IntegrationTest
+  test 'there is no /about/open page that shows the latest visit and sign-in' do
+    get '/about/open'
+
+    assert_response :not_found
+  end
+
   test 'privacy policy is served at /privacy' do
     get '/privacy'
 

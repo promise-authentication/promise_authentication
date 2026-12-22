@@ -5,9 +5,6 @@ class AboutController < ApplicationController
   def privacy
   end
 
-  def open
-  end
-
   def comparison
     @providers = {
       'Promise' => {
