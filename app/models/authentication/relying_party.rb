@@ -73,13 +73,27 @@ class Authentication::RelyingParty
     Base64.strict_encode64 RbNaCl::Hash.sha256(message)
   end
 
-  def self.http_client
-    Faraday.new do |builder|
+  # Every outbound request goes to a host the party chose, so none may hold
+  # a Puma thread for long: 3 s to connect, 5 s per read, and FETCH_DEADLINE
+  # for the whole fetch including retries and redirects (a server that drips
+  # one byte every few seconds never trips the read timeout). Bodies are
+  # streamed and cut off past MAX_RESPONSE_BYTES, whatever Content-Length says.
+  OPEN_TIMEOUT = 3
+  READ_TIMEOUT = 5
+  FETCH_DEADLINE = 10
+  MAX_RESPONSE_BYTES = 1_048_576 # 1MB
+
+  mattr_accessor :open_timeout, default: OPEN_TIMEOUT
+  mattr_accessor :read_timeout, default: READ_TIMEOUT
+  mattr_accessor :fetch_deadline, default: FETCH_DEADLINE
+
+  def self.http_client(follow_redirects: true, cache: true)
+    Faraday.new(request: { open_timeout: open_timeout, read_timeout: read_timeout }) do |builder|
       # JSON, not Marshal: the cached responses come from the parties' own
       # servers, and Marshal.load of anything that could be tampered with is
       # a code-execution risk the day the cache moves to a shared store.
-      builder.use :http_cache, store: Rails.cache, logger: Rails.logger, serializer: BinarySafeJson
-      builder.use FaradayMiddleware::FollowRedirects
+      builder.use :http_cache, store: Rails.cache, logger: Rails.logger, serializer: BinarySafeJson if cache
+      builder.use FaradayMiddleware::FollowRedirects if follow_redirects
       # A single dropped connection mid-login must not fail the sign-in —
       # retry twice (0.2s, 0.4s) before giving up.
       builder.request :retry, max: 2, interval: 0.2, backoff_factor: 2,
@@ -87,45 +101,63 @@ class Authentication::RelyingParty
                               retry_statuses: [500, 502, 503, 504],
                               exceptions: [Faraday::ConnectionFailed, Faraday::SSLError, Faraday::TimeoutError,
                                            Errno::ETIMEDOUT, Net::ReadTimeout, 'Timeout::Error']
+      builder.use BoundedBody, max_bytes: MAX_RESPONSE_BYTES
       builder.adapter Faraday.default_adapter
     end
   end
 
-  def self.fetch(url)
-    http_client.get(url)
+  # nil when the party can't be reached in time or answers with too much;
+  # callers treat that like an outage (well_knowns falls back to its cache).
+  def self.fetch(url, **client_options)
+    request(:get, url, **client_options)
+  end
+
+  def self.head(url, **client_options)
+    request(:head, url, **client_options)
+  end
+
+  def self.request(method, url, **client_options)
+    Timeout.timeout(fetch_deadline) { http_client(**client_options).public_send(method, url) }
   rescue Faraday::RetriableResponse => e
     # The retry middleware exhausted its attempts on a retry_statuses code
     # (5xx). Hand back the final response so callers see the status instead
     # of an exception — a party whose site 5xxes must degrade, not crash.
     e.response
-  rescue Faraday::SSLError, Faraday::ConnectionFailed, Faraday::TimeoutError, Net::ReadTimeout
-    nil
-  end
-
-  def self.head(url)
-    http_client.head(url)
-  rescue Faraday::RetriableResponse => e
-    e.response
-  rescue Faraday::SSLError, Faraday::ConnectionFailed, Faraday::TimeoutError, Net::ReadTimeout
+  rescue Faraday::SSLError, Faraday::ConnectionFailed, Faraday::TimeoutError, Net::ReadTimeout, Timeout::Error,
+         BoundedBody::TooLarge
     nil
   end
 
   MAX_LOGO_BYTES = 1_048_576 # 1MB
+  LOGO_CACHE_TTL = 1.hour
 
   # The logo inlined as a data: URI, or nil. The HEAD request is only a cheap
   # gate so we don't download something big or something that isn't an image;
-  # what we inline is decided by the GET itself. CDN edges can serve stale HEAD
-  # headers (BunnyCDN once answered with the length of an old 404 page), so
-  # the two responses are not required to agree.
+  # what we inline is decided by the GET itself, whose body is cut off past
+  # 1MB as it streams in. CDN edges can serve stale HEAD headers (BunnyCDN
+  # once answered with the length of an old 404 page), so the two responses
+  # are not required to agree. Redirects are not followed: the logo comes from
+  # the url the party published or not at all. Only a validated logo is
+  # cached, so a failed download is retried on the next page view.
   def logo_data
     return nil unless logo_url.present?
 
-    head = self.class.head(logo_url)
+    cache_key = "relying_party/logo_data/#{logo_url}"
+    cached = Rails.cache.read(cache_key)
+    return cached unless cached.nil?
+
+    data = download_logo
+    Rails.cache.write(cache_key, data, expires_in: LOGO_CACHE_TTL) if data
+    data
+  end
+
+  def download_logo
+    head = self.class.head(logo_url, follow_redirects: false, cache: false)
     return nil unless head
     return nil if head.headers['content-length'].to_i >= MAX_LOGO_BYTES
     return nil unless head.headers['content-type'].to_s.start_with?('image/')
 
-    response = self.class.fetch(logo_url)
+    response = self.class.fetch(logo_url, follow_redirects: false, cache: false)
     return nil unless response&.status == 200
 
     mime = response.headers['content-type'].to_s
