@@ -28,7 +28,7 @@ class Authentication::RelyingPartyTest < ActiveSupport::TestCase
       legacy_account_forgot_password_url: 'https://forgot'
     }.to_json
     @described_class.stub :fetch, response do
-      @relying_party = Authentication::RelyingParty.find('foo')
+      @relying_party = Authentication::RelyingParty.find('foo.example')
     end
     assert @relying_party
     assert @relying_party.supports_legacy_accounts?

@@ -2,6 +2,7 @@ class Admin::RelyingPartiesController < ApplicationController
   layout 'about'
 
   def show
+    head :not_found unless admin_relying_party
   end
 
   def index
