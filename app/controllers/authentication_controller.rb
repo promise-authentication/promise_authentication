@@ -1,5 +1,11 @@
 class AuthenticationController < ApplicationController
+  # Rails' CSRF token lives in the session cookie, and some in-app browsers
+  # keep no cookies at all: they could never sign in. And the token alone
+  # can't stop login CSRF (a third-party page signing the visitor in as its
+  # own account): with :reset_session a forged post still signs in. So
+  # authenticate checks the headers the browser sets itself instead.
   skip_before_action :verify_authenticity_token, only: [:authenticate]
+  before_action :refuse_cross_site_sign_in, only: :authenticate
   before_action :require_signed_id, except: %i[verify_password authenticate logout]
 
   # Every password check costs an Argon2 hash. Per IP against floods and
@@ -107,6 +113,27 @@ class AuthenticationController < ApplicationController
   end
 
   private
+
+  # Only our own pages may post a sign-in. Sec-Fetch-Site (all current
+  # browsers and web views) must say same-origin; same-site is refused
+  # too, as relying parties may live on our subdomains. Without it, an
+  # Origin header must be ours ('null' is opaque, so not ours). A browser
+  # sending neither is let through, as before.
+  def refuse_cross_site_sign_in
+    return unless cross_site_request?
+
+    track_sign_in_step 'cross_site_refused', sec_fetch_site: request.headers['Sec-Fetch-Site']
+    flash[:password_message] = t('authentication.authenticate.cross_site_refused')
+    redirect_to verify_password_path(registration_configuration)
+  end
+
+  def cross_site_request?
+    fetch_site = request.headers['Sec-Fetch-Site']
+    return !%w[same-origin none].include?(fetch_site) if fetch_site.present?
+
+    origin = request.headers['Origin']
+    origin.present? && origin != request.base_url
+  end
 
   # The party's site couldn't be reached to verify the redirect_uri — even
   # after HTTP retries and the last-good-config fallback. The user is
