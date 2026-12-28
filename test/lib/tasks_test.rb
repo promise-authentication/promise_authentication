@@ -53,6 +53,12 @@ class TasksTest < ActiveSupport::TestCase
     end
   end
 
+  test 'event_store:drop_remote_ips removes IP addresses from events' do
+    EventStoreMetadata.stub :drop_remote_ips!, 4 do
+      assert_output("4 events no longer hold an IP address\n") { run_task('event_store:drop_remote_ips') }
+    end
+  end
+
   test 'trust:roll_certificates rotates the certificates' do
     rotated = false
     Trust::Certificate.stub :rotate!, -> { rotated = true } do

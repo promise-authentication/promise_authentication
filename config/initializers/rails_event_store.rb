@@ -18,7 +18,8 @@ end
 
 Rails.configuration.to_prepare do
   Rails.configuration.event_store = event_store = RailsEventStore::Client.new(
-    mapper: RubyEventStore::Mappers::Default.new(serializer: SafeYAMLSerializer)
+    mapper: RubyEventStore::Mappers::Default.new(serializer: SafeYAMLSerializer),
+    request_metadata: EventStoreMetadata.method(:for_request)
   )
 
   event_store.subscribe_to_all_events( Authentication::EventListener )
