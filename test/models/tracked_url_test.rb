@@ -30,6 +30,13 @@ class TrackedUrlTest < ActiveSupport::TestCase
     assert_equal 'https://promiseauthentication.org/', scrub('https://promiseauthentication.org/')
   end
 
+  test 'a path segment with an e-mail address is masked, encoded or not' do
+    assert_equal 'https://promiseauthentication.org/admin/relying_parties/:secret',
+                 scrub('https://promiseauthentication.org/admin/relying_parties/someone.else@example.com')
+    assert_equal 'https://promiseauthentication.org/a/:secret', scrub('https://promiseauthentication.org/a/someone%40example.com')
+    assert_equal 'https://promiseauthentication.org/a/:secret', scrub('https://promiseauthentication.org/a/someone%40EXAMPLE.com')
+  end
+
   test 'credentials in the URL are dropped and a non-default port is kept' do
     assert_equal 'http://localhost:3003/login', scrub('http://user:pass@localhost:3003/login', own_host: 'localhost')
   end
