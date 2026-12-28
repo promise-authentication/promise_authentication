@@ -15,6 +15,10 @@ module TrackedUrl
   # our readable segments (/a/oase.app, /registrations/verify_email) lack.
   SECRET_SEGMENT = /\A(?=[^\/]*\d)[A-Za-z0-9_.~%-]{20,}\z/
 
+  # Anything with an @, raw or percent-encoded: people type their e-mail
+  # address where a party's domain goes (/admin/relying_parties/<id>).
+  EMAIL_SEGMENT = /@|%40/i
+
   def self.scrub(url, own_host:)
     return nil if url.blank?
 
@@ -33,7 +37,7 @@ module TrackedUrl
     segments = path.split('/', -1)
     segments.each_with_index.map do |segment, i|
       after_tokens = i.positive? && segments[i - 1] == 'tokens' && segment.present?
-      after_tokens || segment.match?(SECRET_SEGMENT) ? MASK : segment
+      after_tokens || segment.match?(SECRET_SEGMENT) || segment.match?(EMAIL_SEGMENT) ? MASK : segment
     end.join('/')
   end
 end
