@@ -41,6 +41,12 @@ class TasksTest < ActiveSupport::TestCase
     assert swept
   end
 
+  test 'statistics:scrub_visit_urls reports how many visits it scrubbed' do
+    Statistics.stub :scrub_visit_urls!, 7 do
+      assert_output("7 visits scrubbed\n") { run_task('statistics:scrub_visit_urls') }
+    end
+  end
+
   test 'recovery_tokens:sweep deletes expired recovery tokens' do
     Authentication::RecoveryToken.stub :sweep_expired!, 3 do
       assert_output("3 expired recovery tokens deleted\n") { run_task('recovery_tokens:sweep') }
