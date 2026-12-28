@@ -56,4 +56,17 @@ class Authentication::IdTokenTest < ActiveSupport::TestCase
       assert_raises(JWT::ExpiredSignature) { Authentication::IdToken.parse(id_token) }
     end
   end
+
+  test 'is rejected when signed with another key' do
+    other_key = OpenSSL::PKey::EC.generate 'secp521r1'
+    forged = JWT.encode(Authentication::IdToken.new(sub: 'hello').payload, other_key, 'ES512')
+
+    assert_raises(JWT::VerificationError) { Authentication::IdToken.parse(forged) }
+  end
+
+  test 'is rejected when it is unsigned' do
+    unsigned = JWT.encode(Authentication::IdToken.new(sub: 'hello').payload, nil, 'none')
+
+    assert_raises(JWT::IncorrectAlgorithm) { Authentication::IdToken.parse(unsigned) }
+  end
 end
