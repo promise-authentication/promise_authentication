@@ -31,6 +31,11 @@ class ActiveSupport::TestCase
     # normal flows prove they stay under them.
     RateLimitConcern.store = ActiveSupport::Cache::MemoryStore.new
 
+    # Every party's host resolves to one public address, without DNS.
+    # WebMock answers the requests, so nothing connects to it.
+    Authentication::RelyingParty.resolver = ->(_host) { ['93.184.215.14'] }
+    Authentication::RelyingParty.public_destinations_only = true
+
     @old_domain = ENV['PROMISE_KEY_REGISTRY_API_ROOT']
     ENV['PROMISE_KEY_REGISTRY_API_ROOT'] = "https://somewhere.nice"
     @old_registry_secret = ENV['PROMISE_KEY_REGISTRY_API_SECRET']

@@ -33,6 +33,9 @@ class Authentication::RelyingPartyOutboundLimitsTest < ActiveSupport::TestCase
         end
       end
     end
+    # The server is on loopback over plain http, which PublicDestination
+    # refuses; these tests are about the limits, not the destination.
+    @described_class.public_destinations_only = false
     WebMock.disable!
     yield "http://127.0.0.1:#{server.addr[1]}"
   ensure

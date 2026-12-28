@@ -14,8 +14,16 @@ class Authentication::RelyingParty
 
   validates :legacy_account_authentication_url, format: { with: /\Ahttps/ }, allow_nil: true
 
+  # A party's id (the client_id) is a bare domain name: labels of letters,
+  # digits and hyphens, a top-level label that starts with a letter (so never
+  # an IP literal), and nothing else — no port, path, query or userinfo. The
+  # well-known url built from it then always means https on port 443 of that
+  # domain. Anything else is no party at all.
+  DOMAIN_NAME = /\A(?=.{1,253}\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?\z/i
+
   def self.find(id)
     return nil if id.blank?
+    return nil if public_destinations_only && !id.match?(DOMAIN_NAME)
 
     new(well_knowns(well_known_url(id)).merge({ id: id }))
   end
@@ -87,6 +95,11 @@ class Authentication::RelyingParty
   mattr_accessor :read_timeout, default: READ_TIMEOUT
   mattr_accessor :fetch_deadline, default: FETCH_DEADLINE
 
+  # Outbound requests only go to public addresses (PublicDestination). Off in
+  # development, where parties run on localhost. Tests stub the resolver.
+  mattr_accessor :public_destinations_only, default: !Rails.env.development?
+  mattr_accessor :resolver, default: ->(host) { Resolv.getaddresses(host) }
+
   def self.http_client(follow_redirects: true, cache: true)
     Faraday.new(request: { open_timeout: open_timeout, read_timeout: read_timeout }) do |builder|
       # JSON, not Marshal: the cached responses come from the parties' own
@@ -101,8 +114,9 @@ class Authentication::RelyingParty
                               retry_statuses: [500, 502, 503, 504],
                               exceptions: [Faraday::ConnectionFailed, Faraday::SSLError, Faraday::TimeoutError,
                                            Errno::ETIMEDOUT, Net::ReadTimeout, 'Timeout::Error']
+      builder.use PublicDestination, resolver: resolver if public_destinations_only
       builder.use BoundedBody, max_bytes: MAX_RESPONSE_BYTES
-      builder.adapter Faraday.default_adapter
+      builder.adapter PinnedNetHttp
     end
   end
 
@@ -123,6 +137,9 @@ class Authentication::RelyingParty
     # (5xx). Hand back the final response so callers see the status instead
     # of an exception — a party whose site 5xxes must degrade, not crash.
     e.response
+  rescue PublicDestination::Refused => e
+    Rails.logger.warn "Refused outbound request to a relying party: #{e.message}"
+    nil
   rescue Faraday::SSLError, Faraday::ConnectionFailed, Faraday::TimeoutError, Net::ReadTimeout, Timeout::Error,
          BoundedBody::TooLarge
     nil
