@@ -1,0 +1,12 @@
+---
+# Advisories we have reviewed and accept for now. Every entry needs a reason
+# and the condition for removing it.
+ignore:
+  # simplecov 1.2.0 (test group only). The fix, simplecov >= 1.3.3, needs
+  # Ruby >= 3.3 and we run 3.2.8. None of the three applies to us: we never
+  # publish the HTML report, never run `--annotate github`, and only read
+  # resultsets our own test run wrote. Remove when Ruby is upgraded and
+  # simplecov is bumped.
+  - GHSA-22cm-mw22-5p4v # stored XSS in the HTML report
+  - GHSA-4cj5-hmwx-r888 # workflow command injection via --annotate github
+  - GHSA-v34c-wjr3-v6v9 # resultset filenames escape SimpleCov.root
