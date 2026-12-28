@@ -59,6 +59,17 @@ The verify_email page tells the user when "Bekræft din e-mail" bounced (see
   `EmailVerificationCode.create!(id: Authentication::HashedEmail.from_cleartext(email), code: 'ab7k').mark_bounced!('rejected')`,
   then open `/registrations/verify_email?email=<email>`.
 
+## Security audit (CI)
+
+`.github/workflows/audit.yml` runs `bundle-audit check --update` and
+`yarn audit --groups dependencies devDependencies`. bundler-audit is not in the
+bundle: `gem install bundler-audit` and run `bundle-audit` directly. Advisories
+that can't be fixed yet go in `.bundler-audit.yml` (`ignore:`) with the reason and
+the condition for removing them. simplecov's fixes need Ruby >= 3.3, so they are
+ignored there until the Ruby upgrade. For a vulnerable transitive JS package
+whose fix fits the existing range, delete its block from `yarn.lock` and run
+`yarn install`.
+
 ## Tests and coverage
 
 - `bin/rails test` measures coverage (SimpleCov, report in `coverage/index.html`).
@@ -96,8 +107,10 @@ run the base and the branch side by side and compare screenshots pixel by pixel.
    Desktop + mobile, public and signed-in pages, animations finished.
 5. `compare -metric AE before/x.png after/x.png diff.png` (ImageMagick) per file.
 
-Known noise: `verify_human` differs run to run even against the same server (Turnstile loads
-async). Shoot the same server twice to tell noise from change.
+Known noise: `verify_human` and `password-new` differ run to run even against the
+same server (both show a Turnstile widget, which loads async). Shoot the same
+server twice to tell noise from change. The baseline checkout can live anywhere
+(e.g. a scratch dir); it gets its own `db/development.sqlite3`.
 
 ## Rate limits
 
