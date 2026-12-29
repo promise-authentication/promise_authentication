@@ -45,8 +45,15 @@ class RegistrationsController < ApplicationController
     flash[:slide_class] = 'a-slide-in-from-right'
     email = registration_configuration[:email]
     @email_validator = EmailInquire.validate(email)
+    if (dots_fixed = EmailSyntax.dots_fixed(email))
+      @email_validator = EmailInquire::Response.new(email: email)
+      @email_validator.status = :hint
+      @email_validator.replacement = dots_fixed
+    end
 
-    bypass_email_check = email == params[:email_validation_shown_for]
+    # A warning can be overruled by sending the same address again; an
+    # address SMTP will refuse can't.
+    bypass_email_check = email == params[:email_validation_shown_for] && !dots_fixed
 
     if @email_validator.valid? || bypass_email_check
       if ::Authentication::Services::Authenticate::Existing.known?(email)
@@ -86,6 +93,9 @@ class RegistrationsController < ApplicationController
     render action: :verify_human
   rescue Net::SMTPFatalError, Net::SMTPSyntaxError, Net::SMTPServerBusy, Net::OpenTimeout, Net::ReadTimeout => e
     report_mail_failure(e)
+    # No mail left, so no code may wait for one: otherwise the next attempt
+    # skips straight to "check your mail" for a mail that never comes.
+    email_verifier.reset!
     @smtp_error = e
     render action: :new
   end

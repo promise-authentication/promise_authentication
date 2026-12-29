@@ -201,16 +201,38 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test 'handle wrong email' do
-    email = 'hello@gmail.dk'
-    # Let's mock the email sending:
-    mock = Minitest::Mock.new
-    mock.expect(:generate_and_send_verification_code!, nil) do
-      raise Net::SMTPFatalError, 'Hello'
-    end
-    Authentication::Services::PrepareEmailForValidation.stub :new, mock do
-      post verify_human_registrations_url, params: { email: email }
+    refuse = ->(*) { raise Net::SMTPFatalError, 'Hello' }
+    EmailVerificationMailer.stub :with, refuse do
+      post verify_human_registrations_url, params: { email: 'hello@gmail.dk' }
     end
     assert_response :success
+  end
+
+  test 'a refused verification mail leaves no code behind, so the next attempt sends again' do
+    refuse = ->(*) { raise Net::SMTPSyntaxError, '501 5.1.3 Bad recipient address syntax' }
+    EmailVerificationMailer.stub :with, refuse do
+      post verify_human_registrations_url, params: { email: 'hello@world.com' }
+    end
+    assert_response :success
+    assert_nil EmailVerificationCode.active_for_cleartext('hello@world.com')
+
+    post registrations_url, params: { email: 'hello@world.com' }
+    assert_redirected_to verify_human_registrations_url(email: 'hello@world.com')
+  end
+
+  test 'dots SMTP refuses get fixed as a hint that cannot be overruled' do
+    { 'john.doe.@gmail.com' => 'john.doe@gmail.com', 'jo..hn@gmail.com' => 'jo.hn@gmail.com',
+      '.john@gmail.com' => 'john@gmail.com' }.each do |typed, fixed|
+      post registrations_url, params: { email: typed }
+      assert_response :success, typed
+      assert_select 'input#email[value=?]', fixed
+
+      post registrations_url, params: { email: typed, email_validation_shown_for: typed }
+      assert_response :success, typed
+    end
+
+    post registrations_url, params: { email: 'john.doe@gmail.com', email_validation_shown_for: 'john.doe.@gmail.com' }
+    assert_redirected_to verify_human_registrations_url(email: 'john.doe@gmail.com')
   end
 
   test 'rejected turnstile token re-renders the human check with a message' do
