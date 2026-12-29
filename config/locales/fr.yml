@@ -1,0 +1,251 @@
+fr:
+  locale_name: Français
+  password_not_matching: Mot de passe incorrect. Veuillez réessayer
+  fill_both: Veuillez remplir tous les champs
+  fill_email: Veuillez indiquer votre adresse e-mail
+  email_already_claimed: Cette adresse e-mail est déjà utilisée. Veuillez en indiquer une autre.
+  email_changed: Votre adresse e-mail a bien été modifiée.
+  invalid_email_verification_code: Le code de vérification est incorrect. Veuillez réessayer.
+  magic_link_invalid: Ce lien n’est plus valable. Continuez ci-dessous pour recevoir un nouveau code.
+  magic_link_superseded: Ce lien provient d’un ancien e-mail. Utilisez le code du dernier e-mail que nous vous avons envoyé.
+  too_many_codes_sent: Trop de codes ont été envoyés à cette adresse. Utilisez « Nouveau code » pour en demander un autre.
+  error_changing_email: Une erreur est survenue lors de la modification de votre adresse e-mail. Veuillez réessayer.
+  activemodel:
+    attributes:
+      authentication/services/authenticate:
+        email: Adresse e-mail
+        password: Mot de passe
+      authentication/services/change_password:
+        current_password: Mot de passe actuel
+        new_password: Nouveau mot de passe
+    errors:
+      messages:
+        blank: à renseigner ici
+  shared:
+    footer:
+      created_by: Créé par Anders Lemke-Holstein
+      logged_in_as_html: Session ouverte avec <strong>%{email}</strong>
+      logout: Se déconnecter
+      login: Se connecter
+      change_password: Changer de mot de passe
+      change_email: Changer d’adresse e-mail
+      privacy: Confidentialité
+  layouts:
+    application:
+      meta_description: "%{name} est un service de connexion : un seul compte pour plusieurs applications."
+  application:
+    toggable_description:
+      what_is: Qu’est-ce que Promise ?
+      description_html: "Promise est un service de connexion : un seul compte peut vous servir à vous connecter à toutes vos applications associées. Promise ne conserve pas votre adresse e-mail sous une forme lisible. Vous pouvez contacter Promise à l’adresse mail@promiseauthentication.org."
+  humans:
+    show:
+      choose_application: Choisir une application
+      explain_choosing: Connectez-vous à l’une de vos applications associées.
+      no_relying_parties: Vous n’avez pas encore d’application associée
+      copy_to_clipboard: Copier votre identifiant unique
+      your_unique_id: Votre identifiant unique
+      id_copied_to_clipboard: Votre identifiant unique a été copié dans le presse-papiers.
+      id_not_copied_to_clipboard: Votre identifiant unique n’a pas pu être copié dans le presse-papiers. Veuillez le copier manuellement.
+      go_to_rp: Aller sur %{name}
+  registrations:
+    new:
+      login: Se connecter
+      login_at_html: Se connecter à <span class="whitespace-nowrap">%{name}</span>
+      enter_credentials_html: "%{name} utilise Promise pour la connexion. Veuillez indiquer l’adresse e-mail avec laquelle vous souhaitez vous connecter à Promise."
+      we_could_not_send_email_html: "Nous n’avons pas pu envoyer d’e-mail à <strong>%{email}</strong>. Veuillez vérifier que l’adresse est correcte. Voici le message que nous avons reçu : <em class='font-mono'>%{message}</em>."
+      redirect_to_dashboard: Vous accéderez ensuite à votre tableau de bord.
+      go_on: Continuer
+      going_html: 'Veuillez patienter&hellip;'
+      email_label: Votre adresse e-mail personnelle
+      email_label_help_html: Utilisez l’adresse que vous pensez <strong>garder toute votre vie</strong> — pas une adresse professionnelle, scolaire ou universitaire.
+      we_save_no_data_html: Votre adresse e-mail ne sera <em class="whitespace-nowrap">pas conservée</em> sous une forme lisible.
+      what_email_question: Pourquoi faut-il que ce soit mon adresse e-mail personnelle ?
+      what_email_help: Votre adresse e-mail est ce qui vous identifie ici en tant qu’être humain, et vous l’utiliserez à chaque connexion. Les adresses professionnelles, scolaires et universitaires vous sont retirées lorsque vous changez d’emploi ou terminez vos études, et les adresses partagées ou liées à une fonction (comme info@ ou team@) appartiennent à une organisation plutôt qu’à vous — le jour où vous perdez l’accès à cette boîte de réception, vous ne pouvez plus recevoir votre code de connexion. Vous pourrez changer d’adresse plus tard, tant que votre session est ouverte, mais comme nous ne la conservons jamais sous une forme lisible, nous ne pourrons pas vous aider à récupérer votre compte si vous perdez l’accès à cette adresse avant d’en changer. Choisissez donc l’adresse qui vous suivra toute votre vie.
+      child_account_question: Je crée un compte pour mon enfant
+      child_account_help_html: 'Si votre enfant n’a pas sa propre adresse e-mail, vous pouvez utiliser l’astuce <code class="bg-white px-1 rounded">votrenom+prenomenfant@gmail.com</code>. La plupart des fournisseurs (Gmail, Outlook, iCloud, Fastmail et d’autres) ignorent tout ce qui se trouve entre le <code>+</code> et le <code>@</code> : l’e-mail arrive donc toujours dans votre propre boîte de réception, mais l’adresse compte ici comme une adresse à part entière. Vous pouvez ainsi gérer le compte de votre enfant sans créer une autre boîte mail.'
+      did_you_mean_html: Nous avons remplacé votre adresse %{old_email} par <strong>%{email}</strong>. Est-ce correct ? Sinon, rétablissez l’ancienne adresse et continuez.
+      your_email_seems_invalid: Cette adresse e-mail est-elle bien valide ?
+      no_sharing_html: <strong>Aucune information personnelle ne sera partagée avec %{relying_party_name}</strong>. Pas même votre adresse e-mail. Seul un identifiant unique vous représentant sera transmis.
+    verify_human:
+      title: Êtes-vous un être humain ?
+      new_here: Bienvenue sur Promise
+      new_here_email_html: Créons le compte de <strong>%{email}</strong>
+      description: Pour créer votre compte, nous devons vérifier que vous êtes un être humain.
+      description_html: Pour créer votre compte, puis vous renvoyer vers <span class="whitespace-nowrap">%{name}</span>, nous devons vérifier que vous êtes un être humain.
+      confirm_email_html: Nous enverrons un code à <strong>%{email}</strong>.
+      go_on: Je suis un être humain
+      going_html: 'Envoi en cours&hellip;'
+      cancel: Retour
+      turnstile_unsupported: "Malheureusement, notre contrôle anti-robot ne prend pas en charge votre navigateur. Ouvrez cette page dans un navigateur à jour comme Chrome, Safari ou Firefox (pas à l’intérieur d’une autre application) et réessayez."
+      turnstile_error: "Le contrôle anti-robot a échoué (code %{code}). Essayez de recharger la page. Si cela ne suffit pas, ouvrez-la dans un autre navigateur."
+      turnstile_blocked: Le contrôle anti-robot n’a pas pu se charger. Cela arrive généralement lorsqu’un bloqueur de publicités ou le navigateur bloque challenges.cloudflare.com. Désactivez ce blocage, ou ouvrez la page dans un autre navigateur, et réessayez.
+      turnstile_silent: Le contrôle anti-robot ne répond pas. Essayez de recharger la page, ou ouvrez-la dans un autre navigateur.
+      turnstile_rejected: Le contrôle anti-robot n’a pas abouti. Veuillez réessayer.
+      try_again: Réessayer
+    verify_email:
+      title: Consultez vos e-mails
+      we_sent_you_an_email_html: Nous vous avons envoyé un e-mail à <strong>%{email}</strong>.
+      sent_html: E-mail de confirmation envoyé à <strong>%{email}</strong>.
+      to_continue: "Nous vous avons envoyé un e-mail. Pour continuer :"
+      method_link: Appuyez sur le bouton dans l’e-mail
+      or: ou
+      cant_find: Je ne trouve pas l’e-mail
+      mail_sent_to: "L’e-mail a été envoyé à :"
+      check_spam: Pensez à regarder aussi dans vos courriers indésirables.
+      mockup_from: "De :"
+      mockup_subject: "Objet :"
+      mockup_inbox: Boîte de réception
+      we_resent_you_an_email_html: Le code saisi est incorrect. Nous avons envoyé un nouvel e-mail à <em>%{email}</em> le <strong>%{at}</strong>, avec un nouveau lien et un nouveau code. Suivez le lien dans le dernier e-mail, ou saisissez son code ci-dessous. Écrivez-nous à <a href="mailto:support@promiseauthentication.org">support@promiseauthentication.org</a> si vous n’avez pas reçu l’e-mail.
+      code: Saisissez ici le code reçu par e-mail
+      code_starts_with: Il commence par « %{code_start} ».
+      how_to_find_code: Comment trouver le code
+      how_to_find_link: Comment trouver le bouton
+      replay: Revoir
+      help: Le code à saisir commence par « %{code_start} » et comporte %{code_length} lettres ou chiffres au total.
+      caps_or_not: Les majuscules et les minuscules sont acceptées indifféremment.
+      send_new_code: Nouveau code
+      go_on: Continuer
+      going_html: 'Vérification&hellip;'
+      cancel: Retour
+      bounce:
+        title_html: L’e-mail à <strong>%{email}</strong> n’est pas arrivé.
+        mailbox_not_found: Le serveur de messagerie du destinataire indique que l’adresse n’existe pas. Vérifiez qu’elle est bien orthographiée.
+        mailbox_full: La boîte mail est pleine, le serveur de messagerie a donc refusé l’e-mail. Libérez de l’espace, puis cliquez sur « Nouveau code », ou utilisez une autre adresse.
+        rejected: Le serveur de messagerie du destinataire a refusé l’e-mail. Si l’adresse redirige vers une autre boîte mail, c’est peut-être la redirection qui a échoué, et l’e-mail se trouve peut-être encore dans la première boîte.
+        other: Le serveur de messagerie du destinataire a signalé une erreur, l’e-mail n’a donc pas été remis.
+        use_another: Utiliser une autre adresse
+    create_password:
+      title: Créer un mot de passe
+      email_verified: Votre adresse e-mail est vérifiée !
+      email_verified_email_html: Vous avez confirmé que <strong>%{email}</strong> vous appartient.
+      create_account_html: Créez maintenant le mot de passe que vous utiliserez désormais pour vous connecter.
+      new_password: Nouveau mot de passe
+      confirm_password: Confirmer le mot de passe
+      password_error:
+        blank: Veuillez indiquer un mot de passe.
+        not_matching: Les mots de passe ne correspondent pas.
+      remember_me: Se souvenir de moi
+      we_save_no_data_html: Votre mot de passe ne sera <em class="whitespace-nowrap">pas conservé</em> sous une forme lisible.
+      go_on: Enregistrer
+      going_html: 'Enregistrement&hellip;'
+      cancel: Retour
+      no_sharing_html: <strong>Aucune information personnelle ne sera partagée avec %{relying_party_name}</strong>. Pas même votre adresse e-mail. Seul un identifiant unique vous représentant sera transmis.
+  authentication:
+    logged_out:
+      header: Votre session est fermée
+      continue_to_html: Le bouton ci-dessous mène à %{destination}. Ne continuez que si c’est bien là que vous vouliez aller.
+      continue: Continuer
+      sign_in_again: Se reconnecter
+    verify_password:
+      login: Se connecter
+      login_at_html: Se connecter à <span class="whitespace-nowrap">%{name}</span>
+      welcome_back: Ravis de vous revoir
+      welcome_back_email_html: Un compte existe déjà pour <strong>%{email}</strong>.
+      enter_credentials_html: Saisissez le mot de passe que vous avez créé pour <strong>%{email}</strong> sur Promise.
+      redirect_to_dashboard: Vous accéderez ensuite à votre tableau de bord.
+      go_on: Se connecter
+      cancel: Retour
+      going_html: 'Connexion&hellip;'
+      password: Mot de passe
+      forgot_password: Mot de passe oublié ?
+      remember_me: Se souvenir de moi
+      we_save_no_data_html: Votre adresse e-mail ne sera <em class="whitespace-nowrap">pas conservée</em> sous une forme lisible.
+      no_sharing_html: <strong>Aucune information personnelle ne sera partagée avec %{relying_party_name}</strong>. Pas même votre adresse e-mail. Seul un identifiant unique vous représentant sera transmis.
+    confirm_email:
+      title: Confirmez votre adresse e-mail
+      lets_confirm_that_email_html: Votre adresse e-mail <strong>ne sera pas conservée</strong> sous une forme lisible. Nous ne pourrons donc en aucun cas vous aider à récupérer votre compte. Assurez-vous d’avoir indiqué la bonne adresse. Pour confirmer votre adresse e-mail (%{email}), veuillez la saisir à nouveau dans le champ ci-dessous.
+      label: "Veuillez confirmer votre adresse e-mail en la saisissant à nouveau :"
+      placeholder: "Saisissez à nouveau votre adresse e-mail…"
+      alert: Veuillez saisir votre adresse e-mail dans le champ.
+      go_on: Confirmer l’adresse
+      confirming_html: 'Confirmation de l’adresse&hellip;'
+    confirm:
+      account_created: Tout est prêt !
+      sign_in_on_html: "Se connecter à <strong>%{relying_party_name}</strong>"
+      you_are_html: Session ouverte avec <strong>%{email}</strong>.
+      go_to_html: "Aller sur <strong>%{relying_party_name}</strong>"
+      create_account_html: Créer une nouvelle identité pour <strong>%{relying_party_name}</strong>
+      app_did_not_open_html: L’application <strong>%{relying_party_name}</strong> ne s’est pas ouverte ?
+      app_did_not_open_help_html: "Appuyez sur le bouton pour réessayer. Si l’application se trouve sur un autre appareil, ouvrez-y l’application %{relying_party_name} et connectez-vous avec votre adresse e-mail et votre mot de passe."
+      not_you_html: <strong>%{email}</strong>, ce n’est pas vous ?
+      logout: Se déconnecter
+      no_sharing_html: <strong>Aucune information personnelle ne sera partagée avec %{relying_party_name}</strong>. Pas même votre adresse e-mail. Seul un identifiant unique vous représentant sera transmis.
+      no_id_yet: Votre identifiant unique pour %{relying_party_name} n’a pas encore été généré
+      your_id: Votre identifiant unique pour %{relying_party_name} est %{id}
+      relying_party_unreachable: Nous n’avons pas pu joindre %{relying_party_name}. Veuillez réessayer dans un instant.
+    authenticate:
+      password_not_correct: Mot de passe incorrect. Veuillez réessayer
+      cross_site_refused: Veuillez vous connecter depuis cette page.
+      confirmation_not_matching: "Les deux adresses e-mail saisies ne sont pas identiques. Veuillez réessayer."
+  emails:
+    edit:
+      header: Changer d’adresse e-mail
+      description: Vous pouvez changer ici l’adresse e-mail que vous utilisez pour vous connecter à %{name}. Vous devrez vérifier votre nouvelle adresse avant de pouvoir l’utiliser.
+      go_on: Changer d’adresse e-mail
+      email: Nouvelle adresse e-mail
+    verify:
+      title: Consultez vos e-mails
+      we_sent_you_an_email_html: Nous vous avons envoyé un e-mail le <em>%{at}</em> à <strong>%{email}</strong> avec un code. Veuillez saisir le code ci-dessous.
+      we_resent_you_an_email_html: Le code saisi est incorrect. Nous avons envoyé un nouvel e-mail à <em>%{email}</em> le <strong>%{at}</strong>, avec un nouveau code. Veuillez saisir le code ci-dessous. Écrivez-nous à <a href="mailto:support@promiseauthentication.org">support@promiseauthentication.org</a> si vous n’avez pas reçu l’e-mail.
+      code: Code reçu par e-mail (commençant par « %{code_start} »)
+      help: Le code à saisir commence par « %{code_start} » et comporte %{code_length} lettres ou chiffres au total.
+      caps_or_not: Les majuscules et les minuscules sont acceptées indifféremment.
+      send_new_code: Nouveau code
+      go_on: Continuer
+      going_html: 'Vérification&hellip;'
+      cancel: Retour
+  passwords:
+    edit:
+      header: Changer de mot de passe
+      description: Vous pouvez définir ici un nouveau mot de passe pour vous connecter à %{name}.
+      go_on: Changer de mot de passe
+      current_password: Mot de passe actuel
+      new_password: Nouveau mot de passe
+    new:
+      header: Réinitialiser le mot de passe
+      description: Si vous avez oublié votre mot de passe pour vous connecter à %{name}, vous pouvez demander sa réinitialisation en indiquant votre adresse e-mail ici. Nous vous enverrons un e-mail contenant un lien pour réinitialiser votre mot de passe.
+      email: Adresse e-mail
+      go_on: Réinitialiser
+      cancel: Retour
+    recover:
+      cancel: Retour
+    wait:
+      header: ✅
+      description: Vous allez recevoir un e-mail avec les instructions pour réinitialiser votre mot de passe.
+      back: Retour
+  rate_limits:
+    show:
+      header: Un petit instant
+      description: Nous avons reçu beaucoup de tentatives en peu de temps et faisons donc une courte pause pour protéger votre compte. Patientez quelques minutes, puis réessayez.
+      back: Retour
+  recoveries:
+    index:
+      header: Réinitialiser le mot de passe
+      description: Après avoir réinitialisé votre mot de passe, vous devrez vous reconnecter.
+      new_password: Nouveau mot de passe
+      go_on: Continuer
+  email_verification_mailer:
+    verify_email:
+      subject: "Confirmez votre adresse e-mail"
+      explain_with_relying_party: "Vous êtes en train de vous connecter à %{client}, qui utilise Promise. Pour continuer, vous devez vérifier votre adresse e-mail."
+      explain_without_relying_party: Pour continuer, veuillez confirmer votre adresse e-mail.
+      code: "Votre code :"
+      magic_link_button: "Confirmer l’adresse et continuer"
+      magic_link_button_with_client: "Confirmer l’adresse et continuer vers %{client}"
+      magic_link_intro: "Confirmez votre adresse e-mail et continuez en cliquant sur le lien ci-dessous :"
+      or: ou
+      magic_link_or_code: "Pour continuer sur la page où vous avez demandé cet e-mail, saisissez ce code :"
+      what_is_promise:
+        title: Qu’est-ce que Promise ?
+        body: "Promise est un service de connexion : un seul compte peut vous servir à vous connecter à toutes vos applications associées. Promise ne conserve pas votre adresse e-mail sous une forme lisible."
+  password_mailer:
+    unknown_mail:
+      subject: Réinitialisation du mot de passe pour une adresse e-mail inconnue
+      intro: Aucun compte Promise n’est associé à l’adresse %{email}.
+      disclaimer: Si vous n’avez pas essayé de réinitialiser votre mot de passe sur Promise, quelqu’un d’autre tente peut-être d’utiliser votre adresse e-mail sur Promise.
+      link_text: Aller sur Promise
+    recover_password:
+      subject: Réinitialisation du mot de passe sur Promise
+      subject_with_client: "%{client} - Réinitialisation du mot de passe sur Promise"
+      link_text: Réinitialiser le mot de passe
+      explain: "En vous connectant à %{client}, vous avez demandé à réinitialiser votre mot de passe. Si vous n’êtes pas à l’origine de cette demande, vous pouvez ignorer cet e-mail."

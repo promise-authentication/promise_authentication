@@ -137,6 +137,88 @@ LocalTime.config.i18n["da"] = {
     }
   }
 }
+LocalTime.config.i18n["fr"] = {
+  date: {
+    dayNames: [
+      "dimanche",
+      "lundi",
+      "mardi",
+      "mercredi",
+      "jeudi",
+      "vendredi",
+      "samedi"
+    ],
+    abbrDayNames: [
+      "dim.",
+      "lun.",
+      "mar.",
+      "mer.",
+      "jeu.",
+      "ven.",
+      "sam."
+    ],
+    monthNames: [
+      "janvier",
+      "février",
+      "mars",
+      "avril",
+      "mai",
+      "juin",
+      "juillet",
+      "août",
+      "septembre",
+      "octobre",
+      "novembre",
+      "décembre"
+    ],
+    abbrMonthNames: [
+      "janv.",
+      "févr.",
+      "mars",
+      "avr.",
+      "mai",
+      "juin",
+      "juil.",
+      "août",
+      "sept.",
+      "oct.",
+      "nov.",
+      "déc."
+    ],
+    yesterday: "hier",
+    today: "aujourd’hui",
+    tomorrow: "demain",
+    on: "le {date}",
+    formats: {
+      default: "%e %b %Y",
+      thisYear: "%e %b"
+    }
+  },
+  time: {
+    am: "",
+    pm: "",
+    singular: "{time}",
+    singularAn: "{time}",
+    elapsed: "il y a {time}",
+    second: "seconde",
+    seconds: "secondes",
+    minute: "minute",
+    minutes: "minutes",
+    hour: "heure",
+    hours: "heures",
+    formats: {
+      default: "%H:%M",
+      default_24h: "%H:%M"
+    }
+  },
+  datetime: {
+    at: "{date} à {time}",
+    formats: {
+      default: "%e %B %Y à %H:%M %Z",
+      default_24h: "%e %B %Y à %H:%M %Z"
+    }
+  }
+}
 LocalTime.start()
 
 // Hack-time:
