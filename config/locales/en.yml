@@ -146,6 +146,7 @@ en:
       go_on: Sign in
       cancel: Back
       going_html: 'Signing in&hellip;'
+      password: Password
       forgot_password: Forgot password?
       remember_me: Remember me
       we_save_no_data_html: Your e-mail will <em class="whitespace-nowrap">not be saved</em> in a readable format.
