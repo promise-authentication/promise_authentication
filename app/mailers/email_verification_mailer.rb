@@ -28,7 +28,7 @@ class EmailVerificationMailer < ApplicationMailer
     @code = params[:code]
     @relying_party_name = params[:relying_party_name]
     @magic_link_url = params[:magic_link_token].presence &&
-                      magic_registration_url(token: params[:magic_link_token])
+                      magic_registration_url(token: params[:magic_link_token], locale: I18n.locale)
     @magic_link_label = self.class.magic_link_button_label(relying_party_name: @relying_party_name)
 
     # Bounce handling (see Bounces): the token lets a delivery report be

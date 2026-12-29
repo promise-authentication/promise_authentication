@@ -228,7 +228,7 @@ fr:
     verify_email:
       subject: "Confirmez votre e-mail"
       explain_with_relying_party: "Vous êtes en train de vous connecter à %{client}, qui utilise Promise. Pour continuer, vous devez vérifier votre e-mail."
-      explain_without_relying_party: Pour créer votre compte sur Promise, vous devez vérifier votre e-mail.
+      explain_without_relying_party: Pour continuer, veuillez confirmer votre e-mail.
       code: "Votre code :"
       magic_link_button: "Confirmer l’e-mail et continuer"
       magic_link_button_with_client: "Confirmer l’e-mail et continuer vers %{client}"

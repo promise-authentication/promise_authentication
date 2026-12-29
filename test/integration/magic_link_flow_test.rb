@@ -21,7 +21,7 @@ class MagicLinkFlowTest < ActionDispatch::IntegrationTest
   def magic_path_from_mail
     mail = ActionMailer::Base.deliveries.last
     text = mail.text_part.body.to_s
-    url = text[%r{https?://\S+/registrations/magic\?token=\S+}]
+    url = text[%r{https?://\S+/registrations/magic\?\S*token=\S+}]
     assert url, 'expected the mail to contain a magic link'
     uri = URI.parse(url)
     "#{uri.path}?#{uri.query}"
